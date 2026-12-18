@@ -34,6 +34,7 @@
 
   // ---------- Íconos (trazo fino, 24 px) ----------
   const ICONOS = {
+    reservar: '<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="m21 16-5-5-8 8"/>',
     inicio: '<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M10 21v-6h4v6"/>',
     reservas: '<rect x="3" y="4.5" width="18" height="16.5" rx="2"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/>',
     stock: '<path d="m12 2.5 9 5-9 5-9-5 9-5Z"/><path d="m3 12 9 5 9-5"/><path d="m3 16.5 9 5 9-5"/>',
@@ -75,6 +76,7 @@
 
   // ---------- Pestañas, roles y permisos ----------
   const TABS = C.TABS = [
+    { id: 'reservar', t: 'Reservar', n: 1, g: 'Operación' },
     { id: 'inicio', t: 'Inicio', n: 1, g: 'Operación' },
     { id: 'reservas', t: 'Reservas', n: 1, g: 'Operación' },
     { id: 'stock', t: 'Stock en vivo', corto: 'Stock', n: 1, g: 'Operación' },
@@ -87,6 +89,7 @@
     { id: 'configuracion', t: 'Configuración', corto: 'Ajustes', n: 1, g: 'Ajustes' }
   ];
   const BAJADA = {
+    reservar: 'Elegí el equipo mirando las fotos: en tres toques queda reservado',
     reservas: 'Grupos, lista de espera y reservas que llegan por la web o por audio',
     stock: 'Cada tabla por su número: libre, alquilada o en el taller, y dónde está',
     taller: 'Lo que hay que preparar para mañana y la cola de trabajos',
@@ -98,11 +101,14 @@
     configuracion: 'Gamas y números, tarifas y permisos de cada puesto'
   };
   const ROLES = C.ROLES = ['Administración', 'Dueño', 'Mostrador', 'Taller'];
-  const VE = { Mostrador: ['inicio', 'reservas', 'stock'], Taller: ['taller', 'stock'] };
+  const VE = { Mostrador: ['reservar', 'inicio', 'reservas', 'stock'], Taller: ['taller', 'stock'] };
   const PERMISOS = { reservar: ['Administración', 'Dueño'], asignar: ['Administración', 'Dueño', 'Mostrador'], taller: ['Administración', 'Dueño', 'Taller'],
     caja: ['Administración', 'Dueño'], aprobar: ['Administración', 'Dueño'], configurar: ['Administración', 'Dueño'] };
   C.puede = (accion) => (PERMISOS[accion] || []).includes(S.rol);
-  const visibles = C.visibles = () => TABS.filter((t) => t.n <= C.nivel() && (!VE[S.rol] || VE[S.rol].includes(t.id)) && (t.g !== 'Ajustes' || C.puede('configurar')));
+  // Enlace para clientes (…?cliente): solo ve «Reservar», sin el resto del panel
+  const CLIENTE = C.cliente = /[?&]cliente(&|=|$)/.test(location.search);
+  if (CLIENTE) document.body.classList.add('modo-cliente');
+  const visibles = C.visibles = () => CLIENTE ? TABS.filter((t) => t.id === 'reservar') : TABS.filter((t) => t.n <= C.nivel() && (!VE[S.rol] || VE[S.rol].includes(t.id)) && (t.g !== 'Ajustes' || C.puede('configurar')));
   C.visible = (id) => visibles().some((t) => t.id === id);
 
   // ---------- Marca: los 4 cuadros de Cuadra, con el rojo de rentals ----------
@@ -302,7 +308,7 @@
   };
 
   // ---------- Render y navegación ----------
-  function ruta() { const [, id, param] = (location.hash || '#/inicio').split('/'); return { id: id || 'inicio', param }; }
+  function ruta() { const [, id, param] = (location.hash || '#/reservar').split('/'); return { id: id || 'reservar', param }; }
   function render() {
     let { id, param } = ruta();
     const vis = visibles();
@@ -323,7 +329,7 @@
     const enMas = !enBarra.some((t) => t.id === id);
     $('#nav-movil').innerHTML = enBarra.map((t) => `<a class="${t.id === id ? 'on' : ''}" href="#/${t.id}">${icono(t.id, 20)}${esc(t.corto || t.t)}</a>`).join('')
       + (vis.length > 5 ? `<button data-accion="mas" class="${enMas ? 'on' : ''}">${icono('puntos', 20)}Más</button>` : '');
-    const titulo = id === 'inicio' ? `Buen día, ${C.primerNombre(D.usuario.nombre)}` : tab.t;
+    const titulo = id === 'inicio' ? `Buen día, ${C.primerNombre(D.usuario.nombre)}` : CLIENTE ? 'Reservá tu equipo' : tab.t;
     const bajada = id === 'inicio' ? `${D.hoy} · ${D.rental}` : BAJADA[id] || '';
     const cuerpo = C.V[id] ? C.V[id](param) : C.vacio('Esta sección todavía no está.');
     $('#vista').innerHTML = `<div class="pagina"><header class="cab"><div><h1>${esc(titulo)}</h1>${bajada ? `<p>${esc(bajada)}</p>` : ''}</div><div class="cab-acc">${C.cab[id] ? C.cab[id](param) : ''}</div></header>${cuerpo}</div>`;

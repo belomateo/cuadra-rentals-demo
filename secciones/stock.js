@@ -92,7 +92,7 @@
       titulo: esc(a.tipo), meta: `${esc(a.detalle)} · ${a.alquiladas} alquiladas`,
       lado: `<span class="num"><b>${a.total - a.alquiladas}</b><span class="muted"> libres de ${a.total}</span></span>`
     })).join('');
-    return C.nota('El número dice la gama: no puede haber una premium con número de estándar.')
+    return C.nota('El número dice la gama: no puede haber una de gama media con número de gama baja.')
       + C.panel({ titulo: 'Gamas', sinPad: true, cuerpo: filas })
       + C.panel({ titulo: 'Accesorios', sinPad: true, cuerpo: acc });
   }

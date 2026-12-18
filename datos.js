@@ -8,9 +8,9 @@
 
     // Cada gama tiene su rango de números: no puede haber una premium con número de estándar.
     gamas: [
-      { id: 'estandar', nombre: 'Estándar', desde: 100, hasta: 399, tarifa: 38000, garantia: 150000 },
-      { id: 'premium', nombre: 'Premium', desde: 400, hasta: 699, tarifa: 52000, garantia: 250000 },
-      { id: 'alta', nombre: 'Alta gama', desde: 700, hasta: 999, tarifa: 70000, garantia: 400000 }
+      { id: 'estandar', nombre: 'Gama baja', foto: 'baja', lema: 'Para arrancar', desde: 100, hasta: 399, tarifa: 38000, garantia: 150000 },
+      { id: 'premium', nombre: 'Gama media', foto: 'media', lema: 'Para el que ya esquía', desde: 400, hasta: 699, tarifa: 52000, garantia: 250000 },
+      { id: 'alta', nombre: 'Gama alta', foto: 'alta', lema: 'Lo mejor del rental', desde: 700, hasta: 999, tarifa: 70000, garantia: 400000 }
     ],
     // El modelo sale del número: n % 4 (el 3 es siempre snowboard)
     modelos: {
@@ -157,14 +157,14 @@
     clientes: [
       ['Rafael Souza', 'Brasil', 'São Paulo', 3, 'Premium · Esquí', 2600000, 'Julio'],
       ['Carolina Gómez', 'Buenos Aires', 'CABA', 4, 'Estándar · Esquí', 3100000, 'Julio'],
-      ['Ignacio Fuentes', 'Chile', 'Santiago', 2, 'Alta gama · Esquí', 1680000, 'Julio'],
+      ['Ignacio Fuentes', 'Chile', 'Santiago', 2, 'Gama alta · Esquí', 1680000, 'Julio'],
       ['Martín Ledesma', 'Zona centro', 'Córdoba', 1, 'Estándar · Esquí', 684000, 'Julio'],
       ['Ana Torres', 'Colombia', 'Bogotá', 1, 'Premium · Esquí', 104000, 'Julio'],
       ['Gustavo Paredes', 'Buenos Aires', 'La Plata', 5, 'Premium · Snowboard', 3900000, 'Agosto 2025'],
       ['Juliana Costa', 'Brasil', 'Porto Alegre', 2, 'Premium · Esquí', 1250000, 'Julio 2025'],
-      ['Sebastián Mora', 'Buenos Aires', 'Pilar', 3, 'Alta gama · Esquí', 2450000, 'Septiembre 2025'],
+      ['Sebastián Mora', 'Buenos Aires', 'Pilar', 3, 'Gama alta · Esquí', 2450000, 'Septiembre 2025'],
       ['Camila Rojas', 'Chile', 'Valparaíso', 1, 'Estándar · Snowboard', 228000, 'Agosto 2025'],
-      ['Diego Paz', 'Zona centro', 'Río Cuarto', 2, 'Alta gama · Esquí', 980000, 'Julio'],
+      ['Diego Paz', 'Zona centro', 'Río Cuarto', 2, 'Gama alta · Esquí', 980000, 'Julio'],
       ['Valentina Ríos', 'Buenos Aires', 'Quilmes', 1, 'Premium · Esquí', 312000, 'Junio'],
       ['Thiago Lima', 'Brasil', 'Curitiba', 2, 'Estándar · Esquí', 760000, 'Julio 2025'],
       ['Florencia Díaz', 'Otros', 'Montevideo', 1, 'Premium · Esquí', 416000, 'Agosto 2025'],

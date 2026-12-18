@@ -484,6 +484,8 @@
     return { g, rs };
   }
 
+  C.crearReservas = crearReservas; // también la usa «Reservar»
+
   C.formularios['res-form-nueva'] = (fd) => {
     const el = document.querySelector('#res-err'), fallo = (t) => { if (el) el.textContent = t; };
     if (!C.puede('reservar')) return fallo('Tu puesto no puede crear reservas');
