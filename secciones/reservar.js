@@ -44,7 +44,7 @@
       <h2>Listo, ${esc(C.primerNombre(h.nombre))}: te esperamos</h2>
       <div class="rv-mini">${h.items.map(([gid, n]) => { const g = C.gama(gid); return `<span>${foto(g, 'kit', 'chica')}<b>${n} × ${esc(g.nombre)}</b></span>`; }).join('')}</div>
       <p class="rv-total num">${C.plata(h.total)}</p><p class="muted">Del ${esc(h.desde)} al ${esc(h.hasta)}. Te escribimos por WhatsApp para la prueba de talles.</p>
-      <div class="acciones">${C.btn('Hacer otra reserva', { accion: 'rv-otra' })}${!C.cliente && C.visible('reservas') ? C.btn('Ver en Reservas', { href: '#/reservas/proximos', tipo: 'sec' }) : ''}</div></div>` });
+      <div class="acciones">${C.btn('Hacer otra reserva', { accion: 'rv-otra' })}</div></div>` });
   }
 
   C.V.reservar = () => {
@@ -67,7 +67,6 @@
         </form></section>
     </div>`;
   };
-  C.cab.reservar = () => (C.cliente ? '' : C.btn('Enlace para clientes', { accion: 'rv-enlace', tipo: 'sec' }));
 
   C.acciones['rv-ver'] = (d) => {
     const g = C.gama(d.g); if (!g) return;

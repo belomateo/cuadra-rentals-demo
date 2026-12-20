@@ -101,14 +101,13 @@
     configuracion: 'Gamas y números, tarifas y permisos de cada puesto'
   };
   const ROLES = C.ROLES = ['Administración', 'Dueño', 'Mostrador', 'Taller'];
-  const VE = { Mostrador: ['reservar', 'inicio', 'reservas', 'stock'], Taller: ['taller', 'stock'] };
+  const VE = { Mostrador: ['inicio', 'reservas', 'stock'], Taller: ['taller', 'stock'] };
   const PERMISOS = { reservar: ['Administración', 'Dueño'], asignar: ['Administración', 'Dueño', 'Mostrador'], taller: ['Administración', 'Dueño', 'Taller'],
     caja: ['Administración', 'Dueño'], aprobar: ['Administración', 'Dueño'], configurar: ['Administración', 'Dueño'] };
   C.puede = (accion) => (PERMISOS[accion] || []).includes(S.rol);
   // Enlace para clientes (…?cliente): solo ve «Reservar», sin el resto del panel
   const CLIENTE = C.cliente = /[?&]cliente(&|=|$)/.test(location.search);
-  if (CLIENTE) document.body.classList.add('modo-cliente');
-  const visibles = C.visibles = () => CLIENTE ? TABS.filter((t) => t.id === 'reservar') : TABS.filter((t) => t.n <= C.nivel() && (!VE[S.rol] || VE[S.rol].includes(t.id)) && (t.g !== 'Ajustes' || C.puede('configurar')));
+  const visibles = C.visibles = () => CLIENTE ? TABS.filter((t) => t.id === 'reservar') : TABS.filter((t) => t.id !== 'reservar' && t.n <= C.nivel() && (!VE[S.rol] || VE[S.rol].includes(t.id)) && (t.g !== 'Ajustes' || C.puede('configurar')));
   C.visible = (id) => visibles().some((t) => t.id === id);
 
   // ---------- Marca: los 4 cuadros de Cuadra, con el rojo de rentals ----------
@@ -308,9 +307,18 @@
   };
 
   // ---------- Render y navegación ----------
-  function ruta() { const [, id, param] = (location.hash || '#/reservar').split('/'); return { id: id || 'reservar', param }; }
+  function ruta() { const [, id, param] = (location.hash || (CLIENTE ? '#/reservar' : '#/portada')).split('/'); return { id: id || 'portada', param }; }
+  // Portada: dos puertas, una para el cliente y otra para el rental
+  const portada = () => `<div class="portada"><div class="portada-marca">${logo(34, NOCHE)}<p>${esc(D.rental)}</p></div>
+    <div class="portada-puertas">
+      <a class="puerta" href="?cliente#/reservar">${icono('reservar', 40)}<b>Reservar mi equipo</b><span>Para clientes: elegí mirando las fotos</span></a>
+      <a class="puerta sec" href="#/inicio">${icono('inicio', 40)}<b>Entrar al panel</b><span>Para el equipo del rental</span></a>
+    </div></div>`;
   function render() {
     let { id, param } = ruta();
+    document.body.classList.toggle('modo-cliente', CLIENTE || id === 'portada');
+    $('#fecha').textContent = CLIENTE ? D.rental : `${D.hoy} · ${D.hora}`;
+    if (!CLIENTE && id === 'portada') { document.title = 'Cuadra · ' + D.rental; $('#vista').innerHTML = portada(); return; }
     const vis = visibles();
     // si el puesto no ve esta pantalla, va a la primera suya (el taller arranca en Taller)
     if (!vis.some((t) => t.id === id)) { id = (VE[S.rol] && vis.some((t) => t.id === VE[S.rol][0])) ? VE[S.rol][0] : vis[0].id; param = undefined; }

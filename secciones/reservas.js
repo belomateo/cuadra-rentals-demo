@@ -44,7 +44,7 @@
     return C.subtabs('reservas', clave, [['hoy', 'Hoy'], ['proximos', 'Próximos días'], ['espera', 'Lista de espera', S.espera.length], ['audio', 'Por audio']])
       + ({ hoy: vistaHoy, proximos: vistaProximos, espera: vistaEspera, audio: vistaAudio })[clave]();
   };
-  C.cab.reservas = () => (C.puede('reservar') ? C.btn('Nueva reserva', { accion: 'res-nueva', icono: 'mas' }) : '');
+  C.cab.reservas = () => `<a class="btn sec" href="?cliente#/reservar" target="_blank" rel="noopener">${C.icono('reservar', 16)}Reserva con fotos</a>${C.btn('Enlace para clientes', { accion: 'rv-enlace', tipo: 'sec' })}${C.puede('reservar') ? C.btn('Nueva reserva', { accion: 'res-nueva', icono: 'mas' }) : ''}`;
   C.acciones['res-todas'] = (d) => { S.ui[d.clave] = true; C.guardar(); C.render(); };
 
   // ---------- Hoy ----------

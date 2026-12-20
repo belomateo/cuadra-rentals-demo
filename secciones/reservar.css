@@ -55,7 +55,8 @@
 .rv-foto.chica{border-radius:var(--r-s)}
 .rv-total{font-size:30px;font-weight:700}
 /* Enlace para clientes: solo esta pantalla, sin el panel */
-.modo-cliente .lateral,.modo-cliente .nav-movil,.modo-cliente .buscar,.modo-cliente .rol-movil,.modo-cliente .fecha{display:none!important}
+.modo-cliente .lateral,.modo-cliente .nav-movil,.modo-cliente .buscar,.modo-cliente .rol-movil{display:none!important}
+.modo-cliente .fecha{display:inline!important;margin-left:auto;font-weight:600}
 .modo-cliente .app{grid-template-columns:minmax(0,1fr)}
 .modo-cliente .barra{display:flex}
 .modo-cliente .logo-movil{display:inline-flex!important}
@@ -63,3 +64,17 @@
   .rv-gamas{grid-template-columns:1fr}
   .rv-pie{flex-direction:column;align-items:stretch}
 }
+/* Portada: dos puertas grandes */
+.portada{max-width:760px;margin:0 auto;padding:56px 20px;display:flex;flex-direction:column;align-items:center;gap:32px}
+.portada-marca{display:flex;flex-direction:column;align-items:center;gap:8px}
+.portada-marca p{color:var(--noche-3);font-weight:500}
+.portada-puertas{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;width:100%}
+.puerta{display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:28px 24px;border-radius:var(--r-l);background:var(--noche);color:#fff;text-decoration:none;transition:transform .15s var(--curva)}
+.puerta:hover{transform:translateY(-2px)}
+.puerta b{font-size:22px;margin-top:10px}
+.puerta span{opacity:.72}
+.puerta.sec{background:var(--blanco);color:var(--noche);border:1px solid var(--linea-fuerte)}
+.puerta svg{color:var(--cuadra)}
+.app:has(.portada){grid-template-rows:minmax(0,1fr)}
+.app:has(.portada) .barra{display:none!important}
+@media (max-width:640px){.portada-puertas{grid-template-columns:1fr}.portada{padding-top:32px}}
