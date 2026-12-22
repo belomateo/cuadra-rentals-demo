@@ -2,7 +2,7 @@
 // La gente no lee: se elige mirando fotos. Cuatro pasos con barra de avance: fechas, equipos, datos y listo.
 (function (C) {
   const { S, D, esc } = C;
-  const ANIO = 2026, HOY_ISO = '2026-07-18', TOPE = 20;
+  const ANIO = 2027, HOY_ISO = '2027-07-18', TOPE = 20;
   const MESES = ['Junio', 'Julio', 'Agosto', 'Septiembre'], MES0 = 5; // temporada: junio (5) a septiembre
   const PASOS = ['Fechas', 'Equipos', 'Datos', 'Listo'];
   // Qué se alquila de cada gama: [id, nombre, foto, parte de la tarifa del equipo completo, qué incluye]

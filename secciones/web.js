@@ -14,7 +14,7 @@
   C.sitioPie = () => `<footer class="sw-pie">
       <div><a class="sw-logo claro" href="#/web"><span class="sw-logo-m">${C.icono('esqui', 22)}</span>${esc(C.marcaRental())}</a>
         <p>Mitre 600, Bariloche, Río Negro<br>hola@cumbrerental.com.ar<br>Todos los días de 8 a 21</p></div>
-      <div class="sw-pie-col"><b>Reservas</b><a href="#/reservar">Reservá online</a><a href="#/web/tarifas">Tarifas 2026</a><button type="button" data-accion="web-wa">WhatsApp</button></div>
+      <div class="sw-pie-col"><b>Reservas</b><a href="#/reservar">Reservá online</a><a href="#/web/tarifas">Tarifas 2027</a><button type="button" data-accion="web-wa">WhatsApp</button></div>
       <div class="sw-pie-col"><b>Seguinos</b><button type="button" data-accion="web-wa">Instagram</button><button type="button" data-accion="web-wa">Facebook</button></div>
       <p class="sw-pie-nota">Sitio de ejemplo hecho por Cuadra · el rental y sus datos son inventados para la demo</p>
     </footer>`;
@@ -35,7 +35,7 @@
       ${C.sitioNav('web')}
       <header class="sw-hero">
         <div class="sw-hero-txt">
-          <small>Bariloche · Cerro Catedral · Temporada 2026</small>
+          <small>Bariloche · Cerro Catedral · Temporada 2027</small>
           <h1>El rental de esquí más completo de Bariloche</h1>
           <p>Elegí tu equipo mirando las fotos, probátelo el día antes y retiralo listo para subir.</p>
           <div class="sw-hero-btns"><a class="sw-btn grande" href="#/reservar">Reservá tu equipo</a><a class="sw-btn claro grande" href="#/web/tarifas">Ver tarifas</a></div>
@@ -50,7 +50,7 @@
         <img src="assets/gamas/alta-esquis.jpg" alt="Esquís de gama alta en la nieve" loading="lazy">
       </section>
 
-      <section class="sw-sec" id="tarifas"><div class="sw-cab"><small class="sw-pre">Tarifas 2026</small><h2>Elegí tu gama</h2><p>Precios por día del equipo completo: esquís, botas, bastones y casco. Desde 3 días tenés descuento.</p></div>
+      <section class="sw-sec" id="tarifas"><div class="sw-cab"><small class="sw-pre">Tarifas 2027</small><h2>Elegí tu gama</h2><p>Precios por día del equipo completo: esquís, botas, bastones y casco. Desde 3 días tenés descuento.</p></div>
         <div class="sw-gamas">${D.gamas.map((g) => gama(G(g.id))).join('')}</div></section>
 
       <section class="sw-sec sw-oscura"><div class="sw-cab"><small class="sw-pre">Nuestros servicios</small><h2>Todo para tu semana de nieve</h2></div>
