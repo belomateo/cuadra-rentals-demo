@@ -38,7 +38,7 @@
     if (!PUESTOS.includes(d.puesto)) return 'Elegí un puesto de la lista';
     if (!HORA.test(d.desde) || !HORA.test(d.hasta)) return 'Completá la hora de entrada y la de salida';
     if (d.desde === d.hasta) return 'La hora de entrada y la de salida no pueden ser iguales';
-    if (!validarCorreo(d.correo)) return 'El correo no parece válido (por ejemplo: nombre@cumbre.com)';
+    if (!validarCorreo(d.correo)) return 'El correo no parece válido (por ejemplo: nombre@cuadrarentalski.com)';
     if (personal.some((p) => p.correo && p.correo === d.correo)) return 'Ese correo ya lo usa otra persona';
     if (personal.some((p) => p.nombre.toLowerCase() === d.nombre.toLowerCase())) return 'Esa persona ya está en el equipo';
     return '';
@@ -174,7 +174,7 @@
         <div class="campo ancho"><label for="eq-a-puesto">Puesto</label><select id="eq-a-puesto" name="puesto">${PUESTOS.map((p) => `<option>${esc(p)}</option>`).join('')}</select></div>
         <div class="campo"><label for="eq-a-desde">Entra a las</label><input id="eq-a-desde" name="desde" type="time" value="08:00"></div>
         <div class="campo"><label for="eq-a-hasta">Sale a las</label><input id="eq-a-hasta" name="hasta" type="time" value="16:00"></div>
-        <div class="campo ancho"><label for="eq-a-correo">Correo</label><input id="eq-a-correo" name="correo" type="email" maxlength="80" placeholder="nombre@cumbre.com" autocomplete="off"></div>
+        <div class="campo ancho"><label for="eq-a-correo">Correo</label><input id="eq-a-correo" name="correo" type="email" maxlength="80" placeholder="nombre@cuadrarentalski.com" autocomplete="off"></div>
         <p class="eq-error" id="eq-error" role="alert"></p>
         <div class="acciones">${C.btn('Sumar al equipo', { submit: true })}${C.btn('Cancelar', { tipo: 'fan', data: { cerrar: '' } })}</div></form>`);
   };

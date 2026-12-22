@@ -1,7 +1,7 @@
 // Datos de ejemplo de Cuadra · Rentals. Nada es de un rental real: nombres, números y montos son inventados para la demo.
 (function () {
   const D = {
-    rental: 'Cumbre Rental (ejemplo)',
+    rental: 'Cuadra Rental Ski (ejemplo)',
     hoy: 'Sábado 18 de julio',
     hora: '09:48',
     usuario: { id: 'laura', nombre: 'Laura Méndez', rol: 'Administración' },

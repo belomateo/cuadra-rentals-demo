@@ -8,12 +8,13 @@
   C.sitioNav = (activo) => `<nav class="sw-nav">
       <a class="sw-logo" href="#/web"><span class="sw-logo-m">${C.icono('esqui', 22)}</span>${esc(C.marcaRental())}</a>
       <div class="sw-links"><a href="#/web" class="${activo === 'web' ? 'on' : ''}">Inicio</a><a href="#/web/tarifas">Tarifas</a><a href="#/web/contacto">Contacto</a></div>
+      <a class="sw-sis" href="./#/inicio" title="Ver el panel del rental">${C.icono('esqui', 16)}Sistema Cuadra</a>
       <a class="sw-cta" href="#/reservar">Reservá tu equipo</a>
     </nav>`;
 
   C.sitioPie = () => `<footer class="sw-pie">
       <div><a class="sw-logo claro" href="#/web"><span class="sw-logo-m">${C.icono('esqui', 22)}</span>${esc(C.marcaRental())}</a>
-        <p>Mitre 600, Bariloche, Río Negro<br>hola@cumbrerental.com.ar<br>Todos los días de 8 a 21</p></div>
+        <p>Mitre 600, Bariloche, Río Negro<br>hola@cuadrarentalski.com.ar<br>Todos los días de 8 a 21</p></div>
       <div class="sw-pie-col"><b>Reservas</b><a href="#/reservar">Reservá online</a><a href="#/web/tarifas">Tarifas 2027</a><button type="button" data-accion="web-wa">WhatsApp</button></div>
       <div class="sw-pie-col"><b>Seguinos</b><button type="button" data-accion="web-wa">Instagram</button><button type="button" data-accion="web-wa">Facebook</button></div>
       <p class="sw-pie-nota">Sitio de ejemplo hecho por Cuadra · el rental y sus datos son inventados para la demo</p>
