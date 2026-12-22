@@ -91,7 +91,7 @@
   const BAJADA = {
     reservar: 'Elegí el equipo mirando las fotos: en tres toques queda reservado',
     reservas: 'Grupos, lista de espera y reservas que llegan por la web o por audio',
-    stock: 'Cada tabla por su número: libre, alquilada o en el taller, y dónde está',
+    stock: 'Cada equipo por su número: libre, alquilado o en el taller, y dónde está',
     taller: 'Lo que hay que preparar para mañana y la cola de trabajos',
     garantias: 'La plata retenida de cada alquiler y lo que se rompió',
     caja: 'Lo que entró y salió hoy, y el cierre del día',
@@ -135,7 +135,7 @@
   C.etiqueta = (txt, tono = '') => `<span class="etiqueta ${tono ? 't-' + tono : ''}">${esc(txt)}</span>`;
   // La gama se marca como las pistas: círculo verde, cuadrado azul, rombo negro
   C.marca = (gid, conNombre = true) => `<span class="marca" title="${esc(C.gama(gid).nombre)}"><i class="m m-${gid}"></i>${conNombre ? esc(C.gama(gid).nombre) : ''}</span>`;
-  // Placa con el número de la tabla y la marca de su gama
+  // Placa con el número del equipo y la marca de su gama
   C.placa = (n, grande = false) => { const g = (C.gamaDe(+n) || D.gamas[0]).id; return `<span class="placa ${grande ? 'grande' : ''}"><i class="m m-${g}"></i>${esc(n)}</span>`; };
   C.estadoEquipo = (e) => e.estado === 'disponible' ? C.estado('Libre', 'ok') : e.estado === 'alquilado' ? C.estado('Alquilada', 'info') : C.estado('En el taller', 'aviso');
   // Cifras en una sola tira. items: {l: etiqueta, v: valor (html), s: bajada (html), tono, href}
@@ -201,20 +201,20 @@
   });
   // El cliente firma el contrato y el deslinde (en su celular o en la tablet)
   C.firmar = (rid, k) => { const p = C.reserva(rid).personas[k]; p.contrato = true; guardar(); };
-  // Entrega una tabla a una persona. Devuelve un texto de error o '' si salió bien.
+  // Entrega un equipo a una persona. Devuelve un texto de error o '' si salió bien.
   C.asignar = (n, rid, k) => {
     const e = C.equipo(n), r = C.reserva(rid), p = r && r.personas[k];
-    if (!e) return `No existe la tabla #${n}`;
+    if (!e) return `No existe el equipo #${n}`;
     if (!p) return 'No encontré a esa persona';
     if (!p.contrato) return `${C.primerNombre(p.nombre)} todavía no firmó el contrato`;
-    if (e.gama !== p.gama) return `La #${n} es ${C.gama(e.gama).nombre}: ${C.primerNombre(p.nombre)} reservó ${C.gama(p.gama).nombre}`;
-    if (e.tipo !== p.tipo) return `La #${n} es ${e.tipo.toLowerCase()}: ${C.primerNombre(p.nombre)} reservó ${p.tipo.toLowerCase()}`;
-    if (e.estado !== 'disponible') return `La #${n} no está libre: está ${e.estado === 'taller' ? 'en el taller' : 'alquilada'}`;
+    if (e.gama !== p.gama) return `El #${n} es ${C.gama(e.gama).nombre}: ${C.primerNombre(p.nombre)} reservó ${C.gama(p.gama).nombre}`;
+    if (e.tipo !== p.tipo) return `El #${n} es ${e.tipo.toLowerCase()}: ${C.primerNombre(p.nombre)} reservó ${p.tipo.toLowerCase()}`;
+    if (e.estado !== 'disponible') return `El #${n} no está libre: está ${e.estado === 'taller' ? 'en el taller' : 'alquilado'}`;
     if (p.equipo) { const vieja = C.equipo(p.equipo); if (vieja && vieja.reserva === rid) { vieja.estado = 'disponible'; vieja.reserva = null; vieja.ubic = 'Mostrador'; } }
     e.estado = 'alquilado'; e.reserva = rid; e.ubic = ''; p.equipo = e.n; p.fijacion = true; p.devuelto = false;
     guardar(); return '';
   };
-  // Recibe una tabla: vuelve al stock o entra al taller con un trabajo. Si volvió todo, libera la garantía.
+  // Recibe un equipo: vuelve al stock o entra al taller con un trabajo. Si volvió todo, libera la garantía.
   C.devolver = (n, trabajo) => {
     const e = C.equipo(n); if (!e) return;
     const rid = e.reserva;
@@ -236,7 +236,7 @@
     }
     guardar();
   };
-  // El taller termina un trabajo y anota dónde dejó la tabla
+  // El taller termina un trabajo y anota dónde dejó el equipo
   C.terminarTaller = (oid, ubic) => {
     const o = S.taller.find((x) => x.id === oid); if (!o) return;
     const e = C.equipo(o.equipo);
@@ -244,7 +244,7 @@
     if (e) { e.estado = 'disponible'; e.ubic = ubic || D.ubicaciones[0]; }
     S.tallerHoy.salieron++; guardar();
   };
-  // Dónde anda una persona con esa tabla (para la ficha)
+  // Dónde anda una persona con ese equipo (para la ficha)
   C.quienTiene = (e) => {
     if (!e.reserva) return null;
     const r = C.reserva(e.reserva); if (!r) return null;
@@ -255,7 +255,7 @@
   // ---------- Buscar o escanear (arriba de todo) ----------
   C.fichaTabla = (n) => {
     const e = C.equipo(n);
-    if (!e) { C.aviso(`No hay ninguna tabla con el número ${n}`); return; }
+    if (!e) { C.aviso(`No hay ningún equipo con el número ${n}`); return; }
     const q = C.quienTiene(e);
     const o = S.taller.find((x) => x.equipo === e.n);
     const donde = e.estado === 'alquilado'
@@ -272,12 +272,12 @@
       </div>
       <div class="acciones">${acc.join('')}${C.visible('stock') ? C.btn('Ver en el stock', { href: '#/stock', tipo: 'fan', data: { cerrar: '' } }) : ''}<button class="btn fan" data-cerrar>Cerrar</button></div>`);
   };
-  C.acciones['ficha-recibir'] = (d) => { C.devolver(+d.n, d.trabajo); cerrarModal(); C.aviso(d.trabajo ? `La #${d.n} volvió y entró al taller` : `La #${d.n} volvió al stock`); render(); };
+  C.acciones['ficha-recibir'] = (d) => { C.devolver(+d.n, d.trabajo); cerrarModal(); C.aviso(d.trabajo ? `El #${d.n} volvió y entró al taller` : `El #${d.n} volvió al stock`); render(); };
   C.acciones['ficha-taller'] = (d) => {
     const e = C.equipo(+d.n); if (!e || e.estado !== 'disponible') return;
     const t = D.trabajos[0]; e.estado = 'taller'; e.ubic = 'Taller';
     S.taller.push({ id: 'o' + Date.now(), equipo: e.n, trabajo: t[0], min: t[1], estado: 'en_cola', quien: 'nico', entro: C.ahora(), nota: '' });
-    S.tallerHoy.entraron++; guardar(); cerrarModal(); C.aviso(`La #${e.n} entró al taller para encerar`); render();
+    S.tallerHoy.entraron++; guardar(); cerrarModal(); C.aviso(`El #${e.n} entró al taller para encerar`); render();
   };
   C.buscar = (txt) => {
     const q = String(txt || '').trim(); if (!q) return;
@@ -292,7 +292,7 @@
       ...clientes.map((c) => C.fila({ lead: C.avatar(c.nombre, 28), titulo: esc(c.nombre), meta: `Cliente · ${esc(c.ciudad)} · ${c.visitas} visitas`, acc: C.btn('Ver', { accion: 'abrir-cliente', tipo: 'sec', chico: true, data: { nombre: c.nombre } }) })),
       ...tablas.map((e) => C.fila({ lead: C.placa(e.n), titulo: `${esc(e.marca)} ${esc(e.modelo)}`, meta: `${e.largo} cm`, lado: C.estadoEquipo(e), acc: C.btn('Ver', { accion: 'abrir-tabla', tipo: 'sec', chico: true, data: { n: e.n } }) }))
     ];
-    C.modal(`<h3>Resultados para «${esc(q)}»</h3><p class="modal-sub">${filas.length ? `${filas.length} encontrados` : 'No encontré nada con eso. Probá con el número de la tabla, un grupo o un cliente.'}</p>
+    C.modal(`<h3>Resultados para «${esc(q)}»</h3><p class="modal-sub">${filas.length ? `${filas.length} encontrados` : 'No encontré nada con eso. Probá con el número del equipo, un grupo o un cliente.'}</p>
       <div class="lista" style="margin:0 -24px 12px">${filas.join('')}</div><div class="acciones"><button class="btn fan" data-cerrar>Cerrar</button></div>`);
   };
   C.acciones['abrir-grupo'] = (d) => { S.ui.grupoAbierto = d.id; guardar(); cerrarModal(); if (location.hash === '#/reservas/hoy') render(); else location.hash = '#/reservas/hoy'; };
@@ -300,7 +300,7 @@
   C.acciones['abrir-tabla'] = (d) => C.fichaTabla(+d.n);
   C.acciones.escanear = () => {
     const ej = [412, 112, 716].filter((n) => C.equipo(n));
-    C.modal(`<h3>Escanear etiqueta</h3><p class="modal-sub">Apuntá la cámara del celular o la tablet a la etiqueta de la tabla. En la demo, elegí una:</p>
+    C.modal(`<h3>Escanear etiqueta</h3><p class="modal-sub">Apuntá la cámara del celular o la tablet a la etiqueta del equipo. En la demo, elegí uno:</p>
       <div style="height:150px;border-radius:var(--r-m);background:var(--noche);display:flex;align-items:center;justify-content:center;margin-bottom:12px"><div style="width:58%;height:64px;border:2px solid rgba(255,255,255,.7);border-radius:8px;box-shadow:0 0 0 999px rgba(15,27,58,.35) inset"></div></div>
       <div class="opciones">${ej.map((n) => `<button data-accion="abrir-tabla" data-n="${n}">${C.placa(n)}<span>${esc(C.nombreEquipo(C.equipo(n)))}</span></button>`).join('')}</div>
       <div class="acciones"><button class="btn fan" data-cerrar>Cerrar</button></div>`);

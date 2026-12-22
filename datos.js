@@ -146,7 +146,7 @@
         ['09:40', 'Transfer · combi de las 8', 'Transfers', 'Efectivo', 96000],
         ['09:44', 'Repuesto de fijación', 'Taller', 'Tarjeta', -27500]
       ],
-      categorias: ['Alquiler', 'Clases', 'Transfers', 'Taller', 'Sueldos', 'Servicios'],
+      categorias: ['Alquiler', 'Clases', 'Transfers', 'Daños', 'Taller', 'Sueldos', 'Servicios'],
       comprobantes: [
         { id: 'c1', txt: 'Factura · cera y limas', monto: 38000, de: 'Nicolás', hora: '09:23' },
         { id: 'c2', txt: 'Ticket · repuesto de fijación', monto: 27500, de: 'Matías', hora: '09:45' }
@@ -212,7 +212,7 @@
     ]
   };
 
-  // ---------- Equipos (tablas): se arman a partir de los rangos de cada gama ----------
+  // ---------- Equipos (equipos): se arman a partir de los rangos de cada gama ----------
   // Cantidad por gama y cuántos de cada estado (además de los que ya figuran en las reservas)
   const CUANTOS = { estandar: { primero: 100, total: 140, alquilado: 80, taller: 14 }, premium: { primero: 400, total: 90, alquilado: 55, taller: 9 }, alta: { primero: 700, total: 50, alquilado: 31, taller: 6 } };
   const CLIENTES_SUELTOS = ['Paz', 'Acosta', 'Silva', 'Romero', 'Ferrari', 'Oliveira', 'Muñoz', 'Castro', 'Navarro', 'Ibáñez', 'Correa', 'Aguirre', 'Santos', 'Rey', 'Vidal'];
@@ -248,7 +248,7 @@
   });
   // ---------- Filas como objetos (más claro para las pantallas) ----------
   const obj = (campos, a) => Object.fromEntries(campos.map((c, i) => [c, a[i]]));
-  // Contrato: firmado online (web) o en la tablet al retirar. Fijaciones: las ajusta el técnico al entregar la tabla.
+  // Contrato: firmado online (web) o en la tablet al retirar. Fijaciones: las ajusta el técnico al entregar el equipo.
   const FIRMO_ONLINE = { r2: [0, 1], r3: [0, 1], r6: [0, 1, 2], r7: [0] };
   // Reservas hechas por cantidad: cada lugar es «Persona N» hasta que se completa en la prueba
   const POR_COMPLETAR = { r9: [['botas', 6], ['casco', 6], ['guantes', 6], ['campera', 6], ['transfer', 6]] };
@@ -281,8 +281,8 @@
     { id: 'contador', grupo: 'Facturación y números', nombre: 'Planilla para el contador', que: 'Ventas, gastos y comprobantes del mes, listos para mandar', estado: 'conectada' },
     { id: 'sueldos', grupo: 'Facturación y números', nombre: 'Horas y sueldos', que: 'Las horas de cada uno pasan solas a la planilla', estado: 'conectada' },
     { id: 'contrato', grupo: 'Mostrador', nombre: 'Contrato con firma digital', que: 'El cliente firma el contrato y el deslinde en su celular o en la tablet', estado: 'conectada' },
-    { id: 'lector', grupo: 'Mostrador', nombre: 'Lector de etiquetas', que: 'Escaneás la etiqueta de la tabla con el celular para entregar o recibir', estado: 'conectada' },
-    { id: 'etiquetas', grupo: 'Mostrador', nombre: 'Impresora de etiquetas', que: 'Etiqueta con número y gama para cada tabla nueva', estado: 'disponible' },
+    { id: 'lector', grupo: 'Mostrador', nombre: 'Lector de etiquetas', que: 'Escaneás la etiqueta del equipo con el celular para entregar o recibir', estado: 'conectada' },
+    { id: 'etiquetas', grupo: 'Mostrador', nombre: 'Impresora de etiquetas', que: 'Etiqueta con número y gama para cada equipo nuevo', estado: 'disponible' },
     { id: 'fichador', grupo: 'Mostrador', nombre: 'Reloj de fichaje', que: 'Las entradas y salidas llegan solas; si falla, se ficha desde la tablet', estado: 'disponible' },
     { id: 'meta', grupo: 'Clientes y campañas', nombre: 'Meta (Instagram y Facebook)', que: 'Públicos con tus clientes por país para tus campañas', estado: 'disponible' },
     { id: 'resenas', grupo: 'Clientes y campañas', nombre: 'Reseñas de Google', que: 'Al devolver, el cliente recibe el pedido de reseña', estado: 'disponible' },

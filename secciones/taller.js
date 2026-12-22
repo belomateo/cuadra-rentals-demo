@@ -7,7 +7,7 @@
   const quien = (id) => { const p = D.personal.find((x) => x.id === id); return p ? C.primerNombre(p.nombre) : 'Nadie todavía'; };
   const gamaDeOrden = (o) => (C.equipo(o.equipo) || {}).gama;
   const ordenPorId = (id) => S.taller.find((o) => o.id === id);
-  // Las que ya están en marcha primero, y después las más cortas (salen más tablas por hora)
+  // Las que ya están en marcha primero, y después las más cortas (salen más equipos por hora)
   const porRapidez = (a, b) => (b.estado === 'haciendo') - (a.estado === 'haciendo') || a.min - b.min || a.equipo - b.equipo;
   // Lugar sugerido para dejarla, según la gama (el mismo criterio con que se guardan al armar el stock)
   const sugerido = (e) => (e ? D.ubicaciones[e.gama === 'estandar' ? (e.n < 170 ? 0 : 1) : e.gama === 'premium' ? 2 : 3] : D.ubicaciones[0]);
@@ -62,12 +62,12 @@
         { l: 'Entraron / salieron hoy', v: `${S.tallerHoy.entraron} / ${S.tallerHoy.salieron}` }
       ])
       + C.panel({
-        titulo: 'Cola de trabajo', sub: `${cola.length} ${cola.length === 1 ? 'tabla' : 'tablas'}`, sinPad: true,
+        titulo: 'Cola de trabajo', sub: `${cola.length} ${cola.length === 1 ? 'equipo' : 'equipos'}`, sinPad: true,
         cuerpo: (ordenadas.slice(0, n).map((o) => fila(o, lectura, urgentes.has(o.id))).join('') || C.vacio('No hay nada en el taller. Todo al día.'))
           + (ordenadas.length > n ? `<button type="button" class="mas-link" data-accion="tal-mas" data-n="${n + PAGINA}">Ver más (quedan ${ordenadas.length - n})</button>` : '')
       });
   };
-  C.cab.taller = () => (C.puede('taller') ? C.btn('Ingresar tabla', { accion: 'tal-ingresar', icono: 'mas' }) : '');
+  C.cab.taller = () => (C.puede('taller') ? C.btn('Ingresar equipo', { accion: 'tal-ingresar', icono: 'mas' }) : '');
 
   // ---------- Acciones ----------
   C.acciones['tal-mas'] = (d) => { S.ui.talMas = +d.n; C.guardar(); C.render(); };
@@ -95,16 +95,16 @@
     if (!C.puede('taller') || !o || !lugares().includes(ubic)) { C.cerrarModal(); return C.aviso('No se pudo terminar: elegí un lugar de la lista'); }
     const n = o.equipo;
     C.terminarTaller(o.id, ubic);
-    C.cerrarModal(); C.render(); C.aviso(`La ${n} está lista y guardada en ${ubic}`);
+    C.cerrarModal(); C.render(); C.aviso(`El ${n} está listo y guardada en ${ubic}`);
   };
 
   C.acciones['tal-ingresar'] = () => {
     if (!C.puede('taller')) return;
     const libres = S.equipos.filter((e) => e.estado === 'disponible');
     const taller = D.personal.filter((p) => p.rol === 'Taller');
-    C.modal(`<h3>Ingresar una tabla al taller</h3><p class="modal-sub">Solo entran las que están libres (${libres.length} ahora).</p>
+    C.modal(`<h3>Ingresar un equipo al taller</h3><p class="modal-sub">Solo entran los que están libres (${libres.length} ahora).</p>
       <form id="tal-ingreso" class="form" novalidate>
-        <div class="campo"><label for="tal-n">Número de la tabla</label><input id="tal-n" name="numero" inputmode="numeric" list="tal-libres" placeholder="Por ejemplo 250" autocomplete="off">
+        <div class="campo"><label for="tal-n">Número del equipo</label><input id="tal-n" name="numero" inputmode="numeric" list="tal-libres" placeholder="Por ejemplo 250" autocomplete="off">
           <datalist id="tal-libres">${libres.map((e) => `<option value="${e.n}">${esc(e.marca)} ${esc(e.modelo)}</option>`).join('')}</datalist></div>
         <div class="campo"><label for="tal-t">Trabajo</label><select id="tal-t" name="trabajo">${D.trabajos.map((t) => `<option value="${esc(t[0])}">${esc(t[0])} (${t[1]} min)</option>`).join('')}</select></div>
         <div class="campo"><label for="tal-q">Quién lo hace</label><select id="tal-q" name="quien">${taller.map((p) => `<option value="${esc(p.id)}">${esc(p.nombre)}</option>`).join('')}</select></div>
@@ -115,12 +115,12 @@
 
   C.formularios['tal-ingreso'] = (f, form) => {
     const error = (txt) => { const p = form.querySelector('[data-error]'); if (p) p.textContent = txt; };
-    if (!C.puede('taller')) return error('Tu puesto no puede ingresar tablas al taller.');
+    if (!C.puede('taller')) return error('Tu puesto no puede ingresar equipos al taller.');
     const txt = String(f.get('numero') || '').trim();
-    if (!/^\d+$/.test(txt)) return error('Poné el número de la tabla, solo cifras.');
+    if (!/^\d+$/.test(txt)) return error('Poné el número del equipo, solo cifras.');
     const n = parseInt(txt, 10), e = C.equipo(n), t = D.trabajos.find((x) => x[0] === f.get('trabajo'));
-    if (!e) return error(`No existe la tabla ${n}.`);
-    if (e.estado !== 'disponible') return error(`La ${n} está ${e.estado === 'taller' ? 'ya en el taller' : 'alquilada'}: solo entran las libres.`);
+    if (!e) return error(`No existe el equipo ${n}.`);
+    if (e.estado !== 'disponible') return error(`La ${n} está ${e.estado === 'taller' ? 'ya en el taller' : 'alquilado'}: solo entran los libres.`);
     if (!t) return error('Elegí el trabajo.');
     const q = D.personal.find((p) => p.id === f.get('quien') && p.rol === 'Taller');
     if (!q) return error('Elegí quién lo hace.');

@@ -13,7 +13,7 @@
   };
   aplicar();
 
-  // Los rangos no se pueden pisar y cada tabla existente tiene que seguir dentro del rango de su gama. Devuelve el error o ''.
+  // Los rangos no se pueden pisar y cada equipo existente tiene que seguir dentro del rango de su gama. Devuelve el error o ''.
   const validarGamas = (gamas, equipos) => {
     for (const g of gamas) {
       for (const [k, txt, min, max] of CAMPOS) {
@@ -24,11 +24,11 @@
     const orden = [...gamas].sort((a, b) => a.desde - b.desde);
     for (let i = 1; i < orden.length; i++) {
       const a = orden[i - 1], b = orden[i];
-      if (b.desde <= a.hasta) return `${a.nombre} (${a.desde} a ${a.hasta}) se pisa con ${b.nombre} (${b.desde} a ${b.hasta}): una tabla no puede ser de dos gamas`;
+      if (b.desde <= a.hasta) return `${a.nombre} (${a.desde} a ${a.hasta}) se pisa con ${b.nombre} (${b.desde} a ${b.hasta}): un equipo no puede ser de dos gamas`;
     }
     for (const g of gamas) {
       const afuera = equipos.find((e) => e.gama === g.id && (e.n < g.desde || e.n > g.hasta));
-      if (afuera) return `La tabla #${afuera.n} es ${g.nombre} y quedaría fuera del rango ${g.desde} a ${g.hasta}`;
+      if (afuera) return `El equipo #${afuera.n} es ${g.nombre} y quedaría fuera del rango ${g.desde} a ${g.hasta}`;
     }
     return '';
   };
@@ -42,10 +42,10 @@
       <div class="cfg-campos">${CAMPOS.map(([k, txt, min, max]) => `<div class="campo"><label for="cfg-${esc(g.id)}-${k}">${esc(txt)}</label><input id="cfg-${esc(g.id)}-${k}" name="${esc(g.id)}-${k}" type="number" inputmode="numeric" min="${min}" max="${max}" step="1" value="${g[k]}"></div>`).join('')}</div></div>`).join('');
     return C.nota('Cada gama tiene su rango de números. Si dos rangos se pisan, no te deja guardar.')
       + C.panel({ titulo: 'Gamas y tarifas', cuerpo: `<form id="cfg-gamas-form" novalidate>${bloques}<div class="acciones">${C.btn('Guardar gamas', { submit: true })}</div></form>` })
-      + C.panel({ titulo: 'Tablas de más para mañana', cuerpo: `<form id="cfg-margen-form" class="cfg-margen" novalidate>
+      + C.panel({ titulo: 'Equipos de más para mañana', cuerpo: `<form id="cfg-margen-form" class="cfg-margen" novalidate>
           <div class="campo"><label for="cfg-margen">Margen (de 0 a 30 %)</label><input id="cfg-margen" name="margen" type="number" inputmode="numeric" min="0" max="30" step="1" value="${Math.round(D.margen * 100)}"></div>
           ${C.btn('Guardar margen', { submit: true })}</form>
-        <p class="cfg-impl">Para mañana el taller deja listas ${listas} tablas: ${retiran} que retiran y ${listas - retiran} de más.</p>` });
+        <p class="cfg-impl">Para mañana el taller deja listos ${listas} equipos: ${retiran} que retiran y ${listas - retiran} de más.</p>` });
   };
 
   const permisos = () => C.nota('El empleado solo asigna y entrega; administración reserva, cobra y aprueba horas.')

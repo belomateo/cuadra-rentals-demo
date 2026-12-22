@@ -18,7 +18,7 @@
   const opts = (arr, sel) => arr.map((x) => `<option ${x === sel ? 'selected' : ''}>${esc(x)}</option>`).join('');
   const campo = (lbl, ctl, cls = '') => { const id = 'rc' + (++uid); return `<div class="campo ${cls}"><label for="${id}">${lbl}</label>${ctl(id)}</div>`; };
   const ir = (hash) => { if (location.hash === hash) C.render(); else location.hash = hash; };
-  // Tablas de esta reserva que todavía están afuera
+  // Equipos de esta reserva que todavía están afuera
   const afuera = (r) => r.personas.map((p, k) => [p, k, p.equipo && C.equipo(p.equipo)]).filter(([p, , e]) => e && !p.devuelto && e.reserva === r.id && e.estado === 'alquilado');
   // Lista larga: corta en CORTE filas y deja un «Ver todas». filas = html de cada fila (o grupo de filas)
   const cortar = (filas, clave, todas) => (todas || S.ui[clave] || filas.length <= CORTE ? filas.join('')
@@ -56,13 +56,13 @@
     let acc = '';
     if (puede) acc = p.porCompletar ? C.btn('Completar', { accion: 'res-datos', chico: true, data: { r: r.id, k } })
       : !p.contrato ? C.btn('Firmar', { accion: 'res-firmar', chico: true, data: { r: r.id, k } })
-        : !e ? C.btn('Asignar tabla', mano)
+        : !e ? C.btn('Asignar equipo', mano)
           : r.estado === 'devuelve_hoy' ? '' : C.btn('Cambiar', Object.assign({ tipo: 'sec' }, mano));
     return C.fila({
       cls: 'sub', lead: C.avatar(p.nombre, 28), titulo: esc(p.nombre), meta: `${C.marca(p.gama)} · ${esc(datos.join(' · '))}`, acc,
       lado: hecha ? C.estado('Devuelta') + (e ? C.placa(e.n) : '')
-        : p.porCompletar ? C.estado('Faltan nombre y talles', 'aviso') + '<span class="muted">Sin tabla</span>'
-          : C.estado(p.contrato ? 'Firmó' : 'Falta firmar', p.contrato ? 'ok' : 'aviso') + (e ? C.placa(e.n) : '<span class="muted">Sin tabla</span>')
+        : p.porCompletar ? C.estado('Faltan nombre y talles', 'aviso') + '<span class="muted">Sin equipo</span>'
+          : C.estado(p.contrato ? 'Firmó' : 'Falta firmar', p.contrato ? 'ok' : 'aviso') + (e ? C.placa(e.n) : '<span class="muted">Sin equipo</span>')
     });
   }
 
@@ -78,7 +78,7 @@
     const lado = !vivas.length ? C.estado('Devuelto', 'ok')
       : devuelve && porDevolver ? C.estado(`${porDevolver} por devolver`, 'aviso')
         : prueba ? C.estado(`Prueba ${prueba.prueba.hora} · ${conTabla} de ${vivas.length} listas`, conTabla === vivas.length ? 'ok' : 'info')
-          : C.estado(`${conTabla} de ${vivas.length} con tabla`, conTabla === vivas.length ? 'ok' : 'aviso');
+          : C.estado(`${conTabla} de ${vivas.length} con equipo`, conTabla === vivas.length ? 'ok' : 'aviso');
     const alternar = (txt, tipo) => C.btn(abierto ? 'Cerrar' : txt, { accion: 'res-abrir', tipo: abierto ? 'fan' : tipo, chico: true, data: { id: g.id } });
     let acc;
     if (devuelve && porDevolver && C.puede('asignar')) acc = C.btn('Recibir', { accion: 'res-recibir', chico: true, data: { g: g.id } }) + alternar('Ver', 'fan');
@@ -186,16 +186,16 @@
     cambioExtras(r, `${nombre} sumado`);
   };
 
-  // Asignar una tabla: las libres de su gama y tipo, o escribir el número
+  // Asignar un equipo: las libres de su gama y tipo, o escribir el número
   C.acciones['res-asignar'] = (d) => {
     const r = C.reserva(d.r), p = r && r.personas[+d.k];
     if (!p || !C.puede('asignar')) return;
     const libres = S.equipos.filter((e) => e.gama === p.gama && e.tipo === p.tipo && e.estado === 'disponible').sort((a, b) => a.n - b.n);
-    C.modal(`<h3>Tabla para ${esc(p.nombre)}</h3><p class="modal-sub">${esc(p.tipo)} · ${C.marca(p.gama)}${p.altura ? ` · mide ${p.altura} cm` : ''}</p>
+    C.modal(`<h3>Equipo para ${esc(p.nombre)}</h3><p class="modal-sub">${esc(p.tipo)} · ${C.marca(p.gama)}${p.altura ? ` · mide ${p.altura} cm` : ''}</p>
       <form id="res-form-num" class="form" novalidate><input type="hidden" name="r" value="${esc(r.id)}"><input type="hidden" name="k" value="${+d.k}">
         ${campo('Escribí o escaneá el número', (id) => `<input id="${id}" name="n" inputmode="numeric" maxlength="3" placeholder="Ej: 412" autocomplete="off">`, 'ancho')}
         <div class="campo ancho"><span class="error" id="res-err" role="alert"></span></div></form>
-      <div class="opciones">${libres.slice(0, 12).map((e) => `<button type="button" data-accion="res-asignar-ok" data-n="${e.n}" data-r="${esc(r.id)}" data-k="${+d.k}">${C.placa(e.n)}<span>${esc(e.marca)} ${esc(e.modelo)} · ${e.largo} cm · ${esc(e.ubic || 'Sin ubicación')}</span></button>`).join('') || C.vacio('No quedan tablas libres de esta gama y tipo.')}</div>
+      <div class="opciones">${libres.slice(0, 12).map((e) => `<button type="button" data-accion="res-asignar-ok" data-n="${e.n}" data-r="${esc(r.id)}" data-k="${+d.k}">${C.placa(e.n)}<span>${esc(e.marca)} ${esc(e.modelo)} · ${e.largo} cm · ${esc(e.ubic || 'Sin ubicación')}</span></button>`).join('') || C.vacio('No quedan equipos libres de esta gama y tipo.')}</div>
       ${libres.length > 12 ? `<p class="muted">Hay ${libres.length - 12} más: escribí el número arriba.</p>` : ''}
       <div class="acciones"><button type="submit" form="res-form-num" class="btn">Asignar</button><button type="button" class="btn fan" data-cerrar>Cerrar</button></div>`);
   };
@@ -203,13 +203,13 @@
     const err = C.asignar(n, rid, k), el = document.querySelector('#res-err');
     if (err) { if (el) el.textContent = err; C.aviso(err); return; }
     const p = C.reserva(rid).personas[k];
-    C.cerrarModal(); C.render(); C.aviso(`La #${n} quedó para ${C.primerNombre(p.nombre)}`);
+    C.cerrarModal(); C.render(); C.aviso(`El #${n} quedó para ${C.primerNombre(p.nombre)}`);
   };
   C.acciones['res-asignar-ok'] = (d) => { if (C.puede('asignar')) asignar(+d.n, d.r, +d.k); };
   C.formularios['res-form-num'] = (fd) => {
     const t = String(fd.get('n') || '').trim(), el = document.querySelector('#res-err'), r = C.reserva(String(fd.get('r'))), k = +fd.get('k');
     if (!C.puede('asignar') || !r || !r.personas[k]) return;
-    if (!/^\d{3}$/.test(t)) { if (el) el.textContent = 'Escribí el número de la tabla, de tres cifras (por ejemplo 412).'; return; }
+    if (!/^\d{3}$/.test(t)) { if (el) el.textContent = 'Escribí el número del equipo, de tres cifras (por ejemplo 412).'; return; }
     asignar(+t, r.id, k);
   };
 
@@ -218,7 +218,7 @@
     const r = C.reserva(d.r), p = r && r.personas[+d.k];
     if (!p || !puedeSumar()) return;
     const num = (name, lbl, ph, val) => campo(lbl, (id) => `<input id="${id}" name="${name}" inputmode="numeric" maxlength="3" placeholder="${ph}" value="${val == null ? '' : +val}" autocomplete="off">`);
-    C.modal(`<h3>Datos para la prueba</h3><p class="modal-sub">${esc(p.tipo)} · ${C.marca(p.gama)}. Con la altura, el peso y el calzado se preparan la tabla y las botas.</p>
+    C.modal(`<h3>Datos para la prueba</h3><p class="modal-sub">${esc(p.tipo)} · ${C.marca(p.gama)}. Con la altura, el peso y el calzado se preparan el equipo y las botas.</p>
       <form id="res-form-datos" class="form" novalidate><input type="hidden" name="r" value="${esc(r.id)}"><input type="hidden" name="k" value="${+d.k}">
         ${campo('Nombre y apellido', (id) => `<input id="${id}" name="nombre" maxlength="40" placeholder="Ej: Lucía Pérez" value="${p.porCompletar ? '' : esc(p.nombre)}" autocomplete="off">`)}
         ${campo('Nivel', (id) => `<select id="${id}" name="nivel">${opts(NIVELES, p.nivel || 'Intermedio')}</select>`)}
@@ -245,28 +245,43 @@
     C.guardar(); C.cerrarModal(); C.render(); C.aviso(`Listo: ${C.primerNombre(nombre)} ya tiene sus datos`);
   };
 
-  // Recibir: cada tabla vuelve al stock o va al taller con un trabajo
+  // Daños típicos al devolver: [qué, trabajo del taller, costo del arreglo]
+  const DANIOS = [['Base rayada', 'Reparar base', 45000], ['Canto golpeado', 'Afilar cantos', 60000], ['Fijación floja o rota', 'Ajustar fijaciones', 90000]];
+  // Anota el daño en la garantía de la reserva (la crea si la reserva no tenía) y cobra el arreglo de ahí
+  function danio(r, g, e, [que, , costo]) {
+    let gar = S.garantias.find((x) => x.reserva === r.id && (x.estado === 'retenida' || x.estado === 'vence_hoy'));
+    if (!gar) { gar = { id: 'g' + Date.now() + e.n, reserva: r.id, cliente: g.contacto || g.nombre, tarjeta: 'Visa ···· 4417', estado: 'retenida', desde: r.desde, vence: r.hasta, danio: null }; S.garantias.push(gar); }
+    const nuevo = { que, costo, arreglado: false, equipo: e.n };
+    gar.danios = (gar.danios || (gar.danio ? [gar.danio] : [])).concat(nuevo); gar.danio = nuevo;
+    const monto = Math.min(costo, C.garantiaReserva(r) || costo); // nunca más que la garantía
+    S.movimientos.push({ hora: C.ahora(), concepto: `Daño #${e.n} · ${que.toLowerCase()} (garantía de ${C.primerNombre(gar.cliente)})`, categoria: 'Daños', medio: 'Tarjeta', monto });
+  }
+
+  // Recibir: cada equipo vuelve al stock, va al taller con un trabajo o vuelve con daño
   C.acciones['res-recibir'] = (d) => {
     const g = C.grupo(d.g); if (!g || !C.puede('asignar')) return;
     const filas = C.reservasDe(g.id).flatMap((r) => afuera(r).map(([p, , e]) => ({ p, e })));
     if (!filas.length) { C.aviso('Ya está todo devuelto'); return; }
-    C.modal(`<h3>Recibir a ${esc(g.nombre)}</h3><p class="modal-sub">Elegí qué pasa con cada tabla.</p>
+    C.modal(`<h3>Recibir a ${esc(g.nombre)}</h3><p class="modal-sub">Elegí qué pasa con cada equipo.</p>
       <form id="res-form-devolver"><input type="hidden" name="g" value="${esc(g.id)}">
         <div class="lista res-modal-lista">${filas.map(({ p, e }) => C.fila({
           lead: C.placa(e.n), titulo: esc(p.nombre), meta: `${esc(e.marca)} ${esc(e.modelo)} · ${e.largo} cm`,
-          lado: `<div class="campo"><select name="e-${e.n}" aria-label="Qué hacer con la ${e.n}"><option value="">Al stock</option>${D.trabajos.map((t) => `<option value="${esc(t[0])}">Al taller · ${esc(t[0].toLowerCase())} (${t[1]} min)</option>`).join('')}</select></div>`
+          lado: `<div class="campo"><select name="e-${e.n}" aria-label="Qué hacer con el ${e.n}"><option value="">Al stock</option>${D.trabajos.map((t) => `<option value="${esc(t[0])}">Al taller · ${esc(t[0].toLowerCase())} (${t[1]} min)</option>`).join('')}${DANIOS.map(([que, , costo], i) => `<option value="d${i}">Con daño · ${esc(que.toLowerCase())} (${C.plata(costo)})</option>`).join('')}</select></div>`
         })).join('')}</div>
-        <div class="acciones">${C.btn(`Recibir ${filas.length === 1 ? 'la tabla' : `las ${filas.length} tablas`}`, { submit: true })}<button type="button" class="btn fan" data-cerrar>Cancelar</button></div></form>`);
+        <p class="muted">Si vuelve con daño, el arreglo se descuenta de la garantía y queda en la caja.</p>
+        <div class="acciones">${C.btn(`Recibir ${filas.length === 1 ? 'el equipo' : `los ${filas.length} equipos`}`, { submit: true })}<button type="button" class="btn fan" data-cerrar>Cancelar</button></div></form>`);
   };
   C.formularios['res-form-devolver'] = (fd) => {
     const g = C.grupo(String(fd.get('g'))); if (!g || !C.puede('asignar')) return;
-    let stock = 0, taller = 0;
+    let stock = 0, taller = 0, rotos = 0;
     C.reservasDe(g.id).forEach((r) => afuera(r).forEach(([, , e]) => {
-      const t = String(fd.get('e-' + e.n) || ''), trabajo = D.trabajos.some((x) => x[0] === t) ? t : '';
+      const t = String(fd.get('e-' + e.n) || ''), dn = /^d\d$/.test(t) ? DANIOS[+t[1]] : null;
+      const trabajo = dn ? dn[1] : D.trabajos.some((x) => x[0] === t) ? t : '';
+      if (dn) { danio(r, g, e, dn); rotos++; } // antes de devolver: con daño la garantía no se libera sola
       C.devolver(e.n, trabajo || null);
       if (trabajo) taller++; else stock++;
     }));
-    C.cerrarModal(); C.render(); C.aviso(`Recibidas: ${stock} al stock y ${taller} al taller`);
+    C.cerrarModal(); C.render(); C.aviso(`Recibidos: ${stock} al stock y ${taller} al taller${rotos ? ` · ${rotos} con daño, descontado de la garantía` : ''}`);
   };
 
   // ---------- Próximos días ----------
@@ -372,7 +387,7 @@
 
   // ---------- Nueva reserva: primero qué se llevan y cuántos, después quiénes y cuándo ----------
   // Cada esquí o snowboard es un lugar («Persona 1», «Persona 2»…): el nombre y los talles se completan en la prueba.
-  // La reserva aparta cantidades por gama; el número de tabla se asigna en la prueba, desde el stock.
+  // La reserva aparta cantidades por gama; el número de equipo se asigna en la prueba, desde el stock.
   const TABLAS = () => TIPOS.flatMap((tipo) => D.gamas.map((g) => ({
     id: `${tipo === 'Esquí' ? 'esqui' : 'snow'}-${g.id}`, tipo, gama: g.id, nombre: `${tipo} ${g.nombre.toLowerCase()}`, precio: g.tarifa, por: 'día', ic: tipo === 'Esquí' ? 'esqui' : 'snowboard'
   })));
@@ -415,7 +430,7 @@
       <h4 class="res-h">Esquís y snowboards</h4><div class="res-arts">${TABLAS().map((t) => tarjeta(t, true)).join('')}</div>
       <h4 class="res-h">Lo que se suma</h4><div class="res-arts">${D.extras.map((x) => tarjeta(x, false)).join('')}</div>
       <div class="res-ex-total res-pie"><span>Por día</span><b class="num">${C.plata(porDia)}</b>
-        <span class="muted">${nT ? `${nT} ${nT === 1 ? 'tabla' : 'tablas'}` : 'Ninguna tabla todavía'}${nO ? ` · ${nO} ${nO === 1 ? 'cosa más' : 'cosas más'}` : ''}${unaVez ? ` · más ${C.plata(unaVez)} una sola vez` : ''}</span></div>
+        <span class="muted">${nT ? `${nT} ${nT === 1 ? 'equipo' : 'equipos'}` : 'Ningún equipo todavía'}${nO ? ` · ${nO} ${nO === 1 ? 'cosa más' : 'cosas más'}` : ''}${unaVez ? ` · más ${C.plata(unaVez)} una sola vez` : ''}</span></div>
       <div class="campo"><span class="error" id="rn-err" role="alert"></span></div>
       <div class="acciones">${C.btn('Siguiente', { accion: 'rn-sig' })}<button type="button" class="btn fan" data-cerrar>Cancelar</button></div>`);
   }
@@ -436,7 +451,7 @@
   }
   function totalHtml(desde, hasta) {
     const dias = errorFechas(desde, hasta) ? 0 : dif(desde, hasta) + 1;
-    return dias ? `<span>Total de la reserva</span><b class="num">${C.plata(totalB(dias))}</b><span class="muted">${dias} ${dias === 1 ? 'día' : 'días'} · ${nTablas()} ${nTablas() === 1 ? 'tabla' : 'tablas'}</span>`
+    return dias ? `<span>Total de la reserva</span><b class="num">${C.plata(totalB(dias))}</b><span class="muted">${dias} ${dias === 1 ? 'día' : 'días'} · ${nTablas()} ${nTablas() === 1 ? 'equipo' : 'equipos'}</span>`
       : '<span>Total de la reserva</span><b class="num">—</b><span class="muted">Elegí las fechas para ver el total</span>';
   }
   C.cambios['rn-fechas'] = () => {
@@ -455,7 +470,7 @@
   C.acciones['rn-son'] = conB((d) => { B.son = Math.min(TOPE, Math.max(1, B.son + (d.id === 'mas' ? 1 : -1))); modalNueva(['rn-son', d.id]); });
   const poner = (id, n) => {
     const esTabla = TABLAS().some((t) => t.id === id), antes = B.cant[id] || 0;
-    if (esTabla && nTablas() - antes + n > TOPE) { C.aviso(`Hasta ${TOPE} tablas por reserva`); return false; }
+    if (esTabla && nTablas() - antes + n > TOPE) { C.aviso(`Hasta ${TOPE} equipos por reserva`); return false; }
     if (n > 0) B.cant[id] = Math.min(TOPE, n); else delete B.cant[id];
     return true;
   };

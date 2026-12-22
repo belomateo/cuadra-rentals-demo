@@ -20,8 +20,8 @@
     const netoCaja = S.movimientos.reduce((s, m) => s + m.monto, 0);
     const deHoy = S.reservas.filter((r) => r.estado === 'retira_hoy' || r.estado === 'devuelve_hoy').length;
     const kpis = C.kpis([
-      { l: 'Faltan para mañana', v: faltan, s: faltan ? 'tablas por preparar' : 'Todo listo', tono: faltan ? 'alerta' : 'ok', href: hrefManana },
-      { l: 'Tablas libres', v: C.contar().disponible, s: `de ${C.contar().total}`, href: si('stock', '#/stock') },
+      { l: 'Faltan para mañana', v: faltan, s: faltan ? 'equipos por preparar' : 'Todo listo', tono: faltan ? 'alerta' : 'ok', href: hrefManana },
+      { l: 'Equipos libres', v: C.contar().disponible, s: `de ${C.contar().total}`, href: si('stock', '#/stock') },
       { l: 'Esperando en el local', v: espera.reduce((s, e) => s + personasDe(e.grupo), 0), s: `${espera.length} ${espera.length === 1 ? 'grupo' : 'grupos'}`, href: si('reservas', '#/reservas/espera') },
       caja ? { l: 'Caja de hoy', v: C.plata(netoCaja), s: 'neto', href: '#/caja' }
         : { l: 'Reservas de hoy', v: deHoy, s: 'retiran o devuelven', href: si('reservas', '#/reservas/hoy') }
@@ -39,7 +39,7 @@
       if (sinFirma) tarea(`${sinFirma} ${sinFirma === 1 ? 'contrato sin firmar' : 'contratos sin firmar'}`, 'De quienes retiran hoy', C.estado('Falta firmar', 'aviso'), '#/reservas/hoy');
       S.reservas.filter((r) => r.estado === 'devuelve_hoy').forEach((r) => {
         const n = r.personas.filter((p) => p.equipo && !p.devuelto).length, g = C.grupo(r.grupo);
-        if (n) tarea(`${g ? g.nombre : 'Un grupo'} devuelve hoy`, `${n} ${n === 1 ? 'tabla' : 'tablas'} para recibir`, C.estado('Devuelve hoy', 'info'), '#/reservas/hoy');
+        if (n) tarea(`${g ? g.nombre : 'Un grupo'} devuelve hoy`, `${n} ${n === 1 ? 'equipo' : 'equipos'} para recibir`, C.estado('Devuelve hoy', 'info'), '#/reservas/hoy');
       });
     }
     P.filter((x) => x.faltan).forEach((x) => tarea(`Faltan ${x.faltan} de ${x.gama.nombre.toLowerCase()} para mañana`, `Hay ${x.listas} listas y hacen falta ${x.necesita}`, C.estado('Mañana', 'alerta'), hrefManana));
