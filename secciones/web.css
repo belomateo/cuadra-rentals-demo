@@ -116,5 +116,5 @@
 /* acceso al panel del rental (demo) */
 .sw-sis{display:inline-flex;align-items:center;gap:7px;padding:9px 14px;border:1px solid rgba(255,255,255,.35);border-radius:999px;color:#fff;font-weight:600;font-size:14px;text-decoration:none;white-space:nowrap;margin-right:10px}
 .sw-sis:hover{background:rgba(255,255,255,.1)}
-.sw-sis svg{color:var(--cuadra)}
+
 @media (max-width:560px){.sw-sis{padding:8px 12px;font-size:13px;margin:0 0 0 auto}.sw-sis svg{display:none}.sw-nav .sw-cta{display:none}.sw-logo{white-space:nowrap;font-size:16px}}

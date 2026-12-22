@@ -139,7 +139,7 @@
     if (!a.abierto) { el.innerHTML = `<button type="button" class="as-lanzar" data-accion="as-abrir"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.9A8 8 0 1 1 21 12Z"/><path d="M8.5 11h.01M12 11h.01M15.5 11h.01"/></svg><span>Armá tu reserva con el asistente</span></button>`; return; }
     const ult = a.msgs[a.msgs.length - 1], chips = !escribiendo && ult && ult.de === 'bot' ? ult.chips || [] : [];
     el.innerHTML = `<section class="as-panel" role="dialog" aria-label="Asistente de reservas">
-      <header class="as-cab"><span class="as-ava">${C.icono('esqui', 18)}</span><div><b>Asistente de ${esc(C.marcaRental())}</b><small>Te arma la reserva en un minuto</small></div>
+      <header class="as-cab"><span class="as-ava">${C.iso(16, '#fff', C.ROJO, [3])}</span><div><b>Asistente de ${esc(C.marcaRental())}</b><small>Te arma la reserva en un minuto</small></div>
         <button type="button" class="as-x" data-accion="as-cerrar" aria-label="Cerrar">${C.icono('cerrar', 18)}</button></header>
       <div class="as-msgs" id="as-msgs">${a.msgs.map((m) => `<div class="as-m ${m.de}">${m.h}</div>`).join('')}${escribiendo ? '<div class="as-m bot as-esc"><i></i><i></i><i></i></div>' : ''}</div>
       ${chips.length ? `<div class="as-chips">${chips.map((c) => `<button type="button" data-accion="as-chip" data-t="${esc(c)}">${esc(c)}</button>`).join('')}</div>` : ''}
