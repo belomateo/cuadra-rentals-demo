@@ -115,10 +115,10 @@
     const v = rv(), paso = v.hecho ? 4 : v.paso;
     const cuerpo = paso === 4 ? hecho(v.hecho) : paso === 3 ? pasoDatos() : paso === 2 ? pasoEquipos() : pasoFechas();
     const titulo = ['', 'Elegí tus fechas', 'Elegí tus equipos', 'Confirmá tu reserva', ''][paso];
-    return `<div class="rv">
-      <header class="rv-hero"><div class="rv-hero-txt"><small>${esc(D.rental || 'Rental')}</small><h1>Temporada <span>${ANIO}</span></h1></div>${barraPasos(paso)}</header>
+    return `${C.cliente && C.sitioNav ? C.sitioNav('reservar') : ''}<div class="rv">
+      <header class="rv-hero"><div class="rv-hero-txt"><small>${esc(C.marcaRental())}</small><h1>Temporada <span>${ANIO}</span></h1></div>${barraPasos(paso)}</header>
       ${titulo ? `<h2 class="rv-h">${titulo}</h2>` : ''}${cuerpo}
-    </div>`;
+    </div>${C.cliente && C.sitioPie ? C.sitioPie() : ''}`;
   };
 
   const ir = (p) => { const v = rv(); v.paso = p; C.guardar(); C.render(); document.querySelector('#vista').scrollTop = 0; };

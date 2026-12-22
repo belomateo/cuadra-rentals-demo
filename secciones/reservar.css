@@ -1,5 +1,5 @@
 /* Reservar: 4 pasos con barra de avance, fotos grandes, poco texto, botones grandes para el dedo. */
-.pagina:has(.rv)>.cab{display:none}
+.pagina:has(.rv)>.cab,.pagina:has(.sw)>.cab{display:none}
 .rv{display:flex;flex-direction:column;gap:20px;max-width:1080px;margin:0 auto;padding-bottom:96px}
 .rv-h{font-size:24px;letter-spacing:-.02em;text-align:center;margin-top:4px}
 .rv-sub{font-size:16px;margin-bottom:12px}
@@ -115,7 +115,8 @@
 .modo-cliente .lateral,.modo-cliente .nav-movil,.modo-cliente .buscar,.modo-cliente .rol-movil{display:none!important}
 .modo-cliente .fecha{display:inline!important;margin-left:auto;font-weight:600}
 .modo-cliente .app{grid-template-columns:minmax(0,1fr)}
-.modo-cliente .barra{display:flex}
+.modo-cliente .barra{display:none!important}
+.modo-cliente .app{grid-template-rows:minmax(0,1fr)}
 .modo-cliente .logo-movil{display:inline-flex!important}
 @media (max-width:900px){
   .rv-prods{grid-template-columns:repeat(2,minmax(0,1fr))}
