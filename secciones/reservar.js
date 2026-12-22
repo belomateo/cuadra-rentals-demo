@@ -170,7 +170,7 @@
   };
 
   C.formularios['rv-form'] = (fd) => {
-    const v = rv(), el = document.querySelector('#rv-err'), fallo = (t) => { if (el) el.textContent = t; };
+    const v = rv(), el = document.querySelector('#rv-err'), fallo = (t) => { if (el) el.textContent = t; return t; };
     const t = (k) => String(fd.get(k) || '').trim().replace(/\s+/g, ' ');
     const nombre = t('nombre'), tel = t('tel');
     if (!unidades()) return fallo('Agregá al menos un equipo');
@@ -190,4 +190,8 @@
     v.cant = {}; v.desde = v.hasta = ''; v.paso = 1;
     C.guardar(); C.render(); document.querySelector('#vista').scrollTop = 0;
   };
+
+  // Lo que usa el asistente para llenar el mismo carrito
+  C.rv = { estado: rv, productos, prod, totalDe, total, dias, descuento, rango, unidades, elegidos, ANIO, HOY_ISO,
+    confirmar: (nombre, tel) => C.formularios['rv-form']({ get: (k) => ({ nombre, tel })[k] }) };
 })(window.CUADRA);

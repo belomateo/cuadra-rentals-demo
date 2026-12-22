@@ -1,0 +1,52 @@
+/* Asistente de reservas (solo web del cliente) */
+.as-lanzar{position:fixed;right:22px;bottom:22px;z-index:7;display:flex;align-items:center;gap:10px;height:56px;padding:0 20px 0 16px;border:0;border-radius:28px;background:var(--noche);color:#fff;font:600 15px/1 inherit;box-shadow:0 12px 30px rgba(15,27,58,.32);cursor:pointer;transition:transform .2s}
+.as-lanzar:hover{transform:translateY(-2px)}
+.as-lanzar:focus-visible,.as-panel button:focus-visible,.as-form input:focus-visible{outline:2px solid var(--pista-azul);outline-offset:2px}
+
+.as-panel{position:fixed;right:22px;bottom:22px;z-index:8;display:flex;flex-direction:column;width:380px;height:min(620px,calc(100dvh - 44px));background:var(--nieve);border-radius:var(--r-l);box-shadow:0 24px 60px rgba(15,27,58,.30);overflow:hidden}
+.as-cab{display:flex;align-items:center;gap:10px;padding:14px 14px 14px 16px;background:var(--noche);color:#fff}
+.as-cab div{flex:1;min-width:0;display:grid;gap:2px}
+.as-cab b{font-size:15px}
+.as-cab small{font-size:12px;opacity:.7}
+.as-ava{display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.12)}
+.as-x{display:grid;place-items:center;width:34px;height:34px;border:0;border-radius:50%;background:transparent;color:#fff;cursor:pointer}
+.as-x:hover{background:rgba(255,255,255,.12)}
+
+.as-msgs{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:16px 14px}
+.as-m{max-width:86%;padding:10px 13px;border-radius:14px;font-size:14px;line-height:1.45;overflow-wrap:anywhere}
+.as-m.bot{align-self:flex-start;background:var(--blanco);color:var(--noche);border:1px solid var(--linea);border-bottom-left-radius:4px}
+.as-m.yo{align-self:flex-end;background:var(--noche);color:#fff;border-bottom-right-radius:4px}
+.as-m b{font-weight:600}
+
+.as-esc{display:flex;gap:4px;padding:13px 14px}
+.as-esc i{width:7px;height:7px;border-radius:50%;background:var(--noche-3);animation:as-pt 1s infinite}
+.as-esc i:nth-child(2){animation-delay:.15s}
+.as-esc i:nth-child(3){animation-delay:.3s}
+@keyframes as-pt{0%,60%,100%{opacity:.3;transform:none}30%{opacity:1;transform:translateY(-3px)}}
+
+.as-chips{display:flex;flex-wrap:wrap;gap:6px;padding:0 14px 10px}
+.as-chips button{padding:8px 12px;border:1px solid var(--linea-fuerte);border-radius:18px;background:var(--blanco);color:var(--noche);font:500 13px/1 inherit;cursor:pointer}
+.as-chips button:hover{border-color:var(--noche);background:var(--hielo)}
+
+.as-form{display:flex;gap:8px;padding:10px 12px 12px;border-top:1px solid var(--linea);background:var(--blanco)}
+.as-form input{flex:1;min-width:0;height:42px;padding:0 14px;border:1px solid var(--linea);border-radius:21px;background:var(--hielo);color:var(--noche);font:400 14px inherit}
+.as-form button{display:grid;place-items:center;width:42px;height:42px;border:0;border-radius:50%;background:var(--noche);color:#fff;cursor:pointer}
+
+.as-carro{display:grid;gap:8px;margin-top:8px}
+.as-item{display:grid;grid-template-columns:44px minmax(0,1fr) auto;align-items:center;gap:10px}
+.as-item img{width:44px;height:44px;border-radius:8px;object-fit:cover}
+.as-item div{display:grid;gap:2px;min-width:0}
+.as-item b{font-size:13px}
+.as-item small{font-size:12px;color:var(--noche-3)}
+.as-tot{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding-top:8px;border-top:1px solid var(--linea);font-size:12px;color:var(--noche-2)}
+.as-tot b{font-size:16px;color:var(--noche)}
+
+/* el botón de WhatsApp sube para no tapar al asistente */
+.modo-cliente .sw-wa{bottom:92px}
+
+@media (max-width:560px){
+  .as-lanzar{right:14px;bottom:14px;height:52px;padding:0 16px 0 14px;font-size:14px}
+  .as-panel{inset:0;width:auto;height:100dvh;border-radius:0}
+  .modo-cliente .sw-wa{right:14px;bottom:80px}
+}
+@media (prefers-reduced-motion:reduce){.as-esc i{animation:none}.as-lanzar{transition:none}}
