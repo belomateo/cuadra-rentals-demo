@@ -1,68 +1,135 @@
-/* Reservar: fotos grandes, poco texto, botones grandes para el dedo. */
-.rv{display:flex;flex-direction:column;gap:28px}
-.rv-paso{transition:opacity .2s var(--curva)}
-.rv-paso.apagado{opacity:.38;pointer-events:none}
-.rv-h{font-size:20px;margin-bottom:12px}
-.rv-gamas{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
-.rv-gama{display:flex;flex-direction:column;background:var(--blanco);border:2px solid var(--linea);border-radius:var(--r-l);overflow:hidden;transition:border-color .15s var(--curva),transform .15s var(--curva)}
-.rv-gama.on{border-color:var(--noche)}
-.rv-ver{position:relative;display:block;width:100%;padding:0}
+/* Reservar: 4 pasos con barra de avance, fotos grandes, poco texto, botones grandes para el dedo. */
+.pagina:has(.rv)>.cab{display:none}
+.rv{display:flex;flex-direction:column;gap:20px;max-width:1080px;margin:0 auto;padding-bottom:96px}
+.rv-h{font-size:24px;letter-spacing:-.02em;text-align:center;margin-top:4px}
+.rv-sub{font-size:16px;margin-bottom:12px}
+.rv-caja{background:var(--blanco);border:1px solid var(--linea);border-radius:var(--r-l);padding:24px;box-shadow:0 1px 2px rgba(15,27,58,.04),0 8px 24px rgba(15,27,58,.06)}
+
+/* Portada de la reserva: foto de nieve, título y pasos */
+.rv-hero{position:relative;display:flex;flex-direction:column;align-items:center;gap:22px;padding:40px 20px 28px;border-radius:var(--r-l);overflow:hidden;color:#fff;
+  background:linear-gradient(180deg,rgba(15,27,58,.55),rgba(15,27,58,.86)),url(../assets/gamas/media-kit.jpg) center 35%/cover}
+.rv-hero-txt{text-align:center}
+.rv-hero-txt small{font-size:12px;letter-spacing:.14em;text-transform:uppercase;opacity:.8;font-weight:600}
+.rv-hero h1{font-size:44px;line-height:1.05;letter-spacing:-.03em;font-weight:700;margin-top:4px}
+.rv-hero h1 span{color:#9CC3FF}
+.rv-pasos{display:flex;list-style:none;padding:0;margin:0;width:min(520px,100%)}
+.rv-pasos li{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;position:relative}
+.rv-pasos li:not(:first-child)::before{content:'';position:absolute;top:15px;right:calc(50% + 18px);width:calc(100% - 36px);height:2px;background:rgba(255,255,255,.28)}
+.rv-pasos li.hecho::before,.rv-pasos li.on::before{background:#fff}
+.rv-pasos span,.rv-pasos button{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;font-weight:700;font-size:13.5px;background:rgba(255,255,255,.14);color:#fff;border:1.5px solid rgba(255,255,255,.4);padding:0}
+.rv-pasos li.on span{background:#fff;color:var(--noche);border-color:#fff;box-shadow:0 0 0 5px rgba(255,255,255,.18)}
+.rv-pasos li.hecho span,.rv-pasos li.hecho button{background:#fff;color:var(--noche);border-color:#fff;cursor:pointer}
+.rv-pasos small{font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;font-weight:600;opacity:.75}
+.rv-pasos li.on small{opacity:1}
+
+/* Paso 1: calendario de dos meses */
+.rv-meses{display:grid;grid-template-columns:36px minmax(0,1fr) minmax(0,1fr) 36px;gap:24px;align-items:start}
+.rv-flecha{width:36px;height:36px;border-radius:50%;border:1px solid var(--linea-fuerte);background:var(--blanco);font-size:20px;line-height:1;margin-top:-4px}
+.rv-flecha:disabled{opacity:.3}
+.rv-mes h4{text-align:center;font-size:15px;margin-bottom:10px}
+.rv-sem,.rv-cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center}
+.rv-sem span{font-size:11.5px;font-weight:600;color:var(--noche-3);padding-bottom:4px}
+.rv-cal button{height:40px;border-radius:var(--r-m);border:0;background:none;font-weight:600;font-variant-numeric:tabular-nums;transition:background .12s var(--curva)}
+.rv-cal button:hover:not(:disabled){background:var(--hielo)}
+.rv-cal button:disabled{color:var(--noche-4);font-weight:400}
+.rv-cal button.on{background:var(--hielo);border-radius:0}
+.rv-cal button.borde{background:var(--noche);color:#fff;border-radius:var(--r-m)}
+.rv-elegidas{display:flex;flex-direction:column;align-items:center;gap:2px;margin-top:22px;padding:16px;border-radius:var(--r-m);background:var(--hielo);text-align:center}
+.rv-elegidas small{font-size:11.5px;letter-spacing:.1em;text-transform:uppercase;font-weight:600;color:var(--noche-3)}
+.rv-elegidas b{font-size:22px;letter-spacing:-.01em}
+.rv-sigue{display:flex;justify-content:center;margin-top:18px}
+.rv-sigue .btn,.rv-barra .btn{height:48px;padding:0 32px;font-size:16px;border-radius:999px}
+
+/* Paso 2: filtros y tarjetas */
+.rv-chip-fila{display:flex;justify-content:center}
+.rv-chip-rango{display:inline-flex;align-items:center;gap:8px;padding:6px 14px;border:1.5px solid var(--noche);border-radius:999px;font-weight:600;font-size:13.5px}
+.rv-filtros{display:flex;justify-content:center;flex-wrap:wrap;gap:8px}
+.rv-filtros button{height:40px;padding:0 18px;border-radius:999px;border:1px solid var(--linea-fuerte);background:var(--blanco);font-weight:600}
+.rv-filtros button.on{background:var(--noche);border-color:var(--noche);color:#fff}
+.rv-prods{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.rv-prod{display:flex;flex-direction:column;background:var(--blanco);border:2px solid transparent;border-radius:var(--r-l);overflow:hidden;box-shadow:0 1px 2px rgba(15,27,58,.05),0 10px 28px rgba(15,27,58,.08);transition:border-color .15s var(--curva),transform .15s var(--curva)}
+.rv-prod:hover{transform:translateY(-2px)}
+.rv-prod.on{border-color:var(--noche)}
+.rv-ver{position:relative;display:block;width:100%;padding:0;border:0;background:none}
 .rv-ver:hover .rv-foto img{transform:scale(1.04)}
-.rv-lupa{position:absolute;right:10px;bottom:10px;display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:999px;background:rgba(15,27,58,.78);color:#fff;font-size:12.5px;font-weight:600}
+.rv-lupa{position:absolute;right:10px;bottom:10px;display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:999px;background:rgba(15,27,58,.78);color:#fff;font-size:12.5px;font-weight:600}
+.rv-prod-txt{display:flex;flex-direction:column;gap:2px;padding:14px 16px 0}
+.rv-prod-txt h3,.rv-det-txt h3{font-size:18px;letter-spacing:-.01em}
+.rv-prod-txt p{font-size:13px}
+.rv-gama-n{font-size:12.5px;font-weight:600;color:var(--noche-2)}
+.rv-prod-pie{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;padding:14px 16px 16px;margin-top:auto}
+.rv-tot{display:flex;flex-direction:column}
+.rv-tot small{font-size:12px;color:var(--noche-3)}
+.rv-tot b{font-size:22px;letter-spacing:-.02em}
+.rv-cant{display:flex;align-items:center;gap:8px}
+.rv-cant .btn{height:42px;min-width:42px;font-size:18px;border-radius:999px}
+.rv-cant>.btn:only-child{padding:0 20px;font-size:14.5px}
+.rv-cant b{font-size:18px;min-width:18px;text-align:center}
+.rv-barra{position:sticky;bottom:12px;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px 12px 12px 22px;border-radius:999px;background:var(--noche);color:#fff;box-shadow:0 12px 32px rgba(15,27,58,.28);z-index:3}
+.rv-barra>div{display:flex;flex-direction:column}
+.rv-barra small{opacity:.7;font-size:12.5px}
+.rv-barra b{font-size:22px;letter-spacing:-.02em}
+.rv-barra .btn{background:#fff;color:var(--noche)}
+
+/* Fotos con respaldo */
 .rv-foto{position:relative;aspect-ratio:4/3;overflow:hidden;background:var(--hielo)}
 .rv-foto img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .4s var(--curva)}
 .rv-dibujo{display:none}
 .rv-foto.sin-foto{display:flex;align-items:center;justify-content:center}
-.rv-foto.sin-foto .rv-dibujo{display:flex;gap:14px;color:#fff;opacity:.9}
-.rv-foto.chica .rv-dibujo svg:not(:first-child){display:none}
+.rv-foto.sin-foto .rv-dibujo{display:flex;color:#fff;opacity:.9}
 .rv-foto.sin-foto.f-estandar{background:linear-gradient(135deg,#2E9E60,var(--pista-verde))}
 .rv-foto.sin-foto.f-premium{background:linear-gradient(135deg,#3C78E6,var(--pista-azul))}
 .rv-foto.sin-foto.f-alta{background:linear-gradient(135deg,#2A3350,var(--pista-negra))}
-.rv-gama-txt{display:flex;flex-direction:column;gap:2px;padding:14px 16px 4px}
-.rv-gama-txt b{font-size:17px}
-.rv-lema{color:var(--noche-3);font-size:13px}
-.rv-precio{font-size:24px;font-weight:700;letter-spacing:-.02em;margin-top:4px}
-.rv-precio small{font-size:13px;font-weight:500;color:var(--noche-3);letter-spacing:0}
-.rv-cant{display:flex;align-items:center;gap:10px;padding:10px 16px 16px;margin-top:auto}
-.rv-cant .btn{height:44px;min-width:44px;font-size:18px}
-.rv-cant>.btn:only-child{width:100%;font-size:15px}
-.rv-cant b{font-size:20px;min-width:22px;text-align:center}
-.rv-dias{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}
-.rv-dias button{display:flex;flex-direction:column;align-items:center;padding:10px 0;border:1px solid var(--linea-fuerte);border-radius:var(--r-m);background:var(--blanco)}
-.rv-dias button small{font-size:11.5px;color:var(--noche-3)}
-.rv-dias button b{font-size:18px}
-.rv-dias button.on{background:var(--hielo);border-color:var(--noche-3)}
-.rv-dias button.borde{background:var(--noche);border-color:var(--noche);color:#fff}
-.rv-dias button.borde small{color:rgba(255,255,255,.7)}
-.rv-ayuda{margin-top:8px}
-.rv-paso .form{max-width:640px}
-.rv-pie{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px;border-radius:var(--r-m);background:var(--hielo);grid-column:1/-1}
-.rv-pie>div{display:flex;flex-direction:column}
-.rv-pie b{font-size:26px;letter-spacing:-.02em}
-.rv-pie .btn{height:48px;padding:0 28px;font-size:16px}
-/* Ver de cerca */
+
+/* Detalle */
 .rv-detalle .rv-foto.grande{border-radius:var(--r-m);margin-bottom:10px}
 .rv-piezas{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:14px}
 .rv-piezas figure .rv-foto{border-radius:var(--r-s)}
 .rv-piezas figcaption{font-size:12.5px;font-weight:600;text-align:center;margin-top:4px}
-.rv-detalle-pie{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-.rv-detalle-pie>div{display:flex;flex-direction:column;margin-right:auto}
-/* Listo */
-.rv-listo{display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;padding:24px 8px}
+.rv-det-txt{margin-bottom:12px}
+.rv-precios{width:100%;border-collapse:collapse;margin-bottom:16px;font-size:14px}
+.rv-precios td{padding:9px 0;border-bottom:1px solid var(--linea)}
+.rv-precios td:last-child{text-align:right;font-weight:600}
+.rv-off{color:var(--ok)}
+.rv-neto td{border-bottom:0;font-size:17px;font-weight:700;padding-top:12px}
+
+/* Paso 3: resumen y datos */
+.rv-datos{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:18px;align-items:start}
+.rv-resumen{display:flex;flex-direction:column;gap:10px}
+.rv-res-fila{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:12px;align-items:center}
+.rv-res-fila>div{display:flex;flex-direction:column;font-size:13.5px}
+.rv-foto.mini{border-radius:var(--r-s);width:64px}
+.rv-res-tot{display:flex;justify-content:space-between;align-items:center;gap:12px;padding-top:14px;margin-top:4px;border-top:1px solid var(--linea);font-size:13px;color:var(--noche-2)}
+.rv-res-tot b{font-size:24px;color:var(--noche);letter-spacing:-.02em}
+.rv-form .btn[type=submit]{width:100%;height:48px;font-size:16px;border-radius:999px}
+
+/* Paso 4: listo */
+.rv-listo{display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;padding:36px 20px}
 .rv-check{display:inline-grid;place-items:center;width:64px;height:64px;border-radius:50%;background:var(--ok-f);color:var(--ok)}
 .rv-mini{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin:8px 0}
-.rv-mini>span{display:flex;flex-direction:column;gap:6px;width:150px;font-size:13px}
+.rv-mini>span{display:flex;flex-direction:column;gap:4px;width:150px;font-size:13px}
 .rv-foto.chica{border-radius:var(--r-s)}
-.rv-total{font-size:30px;font-weight:700}
+.rv-total{font-size:32px;font-weight:700;letter-spacing:-.02em}
+
 /* Enlace para clientes: solo esta pantalla, sin el panel */
 .modo-cliente .lateral,.modo-cliente .nav-movil,.modo-cliente .buscar,.modo-cliente .rol-movil{display:none!important}
 .modo-cliente .fecha{display:inline!important;margin-left:auto;font-weight:600}
 .modo-cliente .app{grid-template-columns:minmax(0,1fr)}
 .modo-cliente .barra{display:flex}
 .modo-cliente .logo-movil{display:inline-flex!important}
-@media (max-width:820px){
-  .rv-gamas{grid-template-columns:1fr}
-  .rv-pie{flex-direction:column;align-items:stretch}
+@media (max-width:900px){
+  .rv-prods{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .rv-datos{grid-template-columns:1fr}
+}
+@media (max-width:640px){
+  .rv-hero{padding:28px 14px 20px}
+  .rv-hero h1{font-size:34px}
+  .rv-meses{grid-template-columns:1fr;gap:18px}
+  .rv-meses .rv-mes:nth-of-type(2){display:none}
+  .rv-meses .rv-flecha{display:none}
+  .rv-caja{padding:16px}
+  .rv-prods{grid-template-columns:1fr}
+  .rv-barra{border-radius:var(--r-l)}
 }
 /* Portada: dos puertas grandes */
 .portada{max-width:760px;margin:0 auto;padding:56px 20px;display:flex;flex-direction:column;align-items:center;gap:32px}
@@ -78,3 +145,5 @@
 .app:has(.portada){grid-template-rows:minmax(0,1fr)}
 .app:has(.portada) .barra{display:none!important}
 @media (max-width:640px){.portada-puertas{grid-template-columns:1fr}.portada{padding-top:32px}}
+.rv-form{grid-template-columns:minmax(0,1fr)}
+.rv-cal button.borde,.rv-cal button.borde:hover{background:var(--noche);color:#fff}
