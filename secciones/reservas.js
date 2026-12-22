@@ -285,6 +285,7 @@
   };
 
   // ---------- Próximos días ----------
+  const web = (r) => ((C.grupo(r.grupo) || {}).canal === 'Web (fotos)' ? 1 : 0);
   function vistaProximos() {
     const max = Math.max(...D.agenda.map((a) => a.personas));
     const dias = D.agenda.map((a, i) => `<div class="res-dia"><div class="barra-fila"><span>${esc(a.dia)}${i === 0 ? ' · hoy' : i === 1 ? ' · mañana' : ''}</span>${C.barra(a.personas, max, i === 0 ? 'info' : '')}<b>${a.personas}</b></div>
@@ -294,13 +295,13 @@
     const rs = S.reservas.filter((r) => r.estado === 'manana').filter((r) => {
       const g = C.grupo(r.grupo);
       return !q || norm([g ? g.nombre : '', g ? g.contacto : '', ...r.personas.map((p) => p.nombre)].join(' ')).includes(q);
-    }).sort((a, b) => aIso(a.desde).localeCompare(aIso(b.desde)));
+    }).sort((a, b) => web(b) - web(a) || aIso(a.desde).localeCompare(aIso(b.desde))); // las que entran por la web, arriba
     const filas = rs.map((r) => {
       const g = C.grupo(r.grupo) || { nombre: 'Grupo', origen: '', id: '' };
       return C.fila({
         lead: C.avatar(g.nombre, 34), titulo: esc(g.nombre),
         meta: [nPers(r.personas.length), `${r.desde} al ${r.hasta}`, g.origen, C.puede('reservar') ? C.plata(C.montoReserva(r)) : ''].filter(Boolean).map(esc).join(' · '),
-        lado: r.prueba ? C.estado(cuandoPrueba(r.prueba), r.prueba.dia === HOY ? 'aviso' : 'info')
+        lado: g.canal === 'Web (fotos)' && !r.prueba ? C.estado('Nueva · desde la web', 'ok') : r.prueba ? C.estado(cuandoPrueba(r.prueba), r.prueba.dia === HOY ? 'aviso' : 'info')
           : r.desde === '19/07' ? C.estado('Retira mañana', 'info') : C.estado(`Retira el ${r.desde}`),
         acc: C.btn('Ver', { accion: 'res-ver', tipo: 'sec', chico: true, data: { id: g.id } })
       });

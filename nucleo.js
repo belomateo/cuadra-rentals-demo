@@ -6,7 +6,7 @@
 (function () {
   const D = window.DATOS;
   const CLAVE = 'cuadra-rentals-demo-v3';
-  const C = window.CUADRA = { D, V: {}, cab: {}, acciones: {}, formularios: {}, cambios: {} };
+  const C = window.CUADRA = { D, V: {}, cab: {}, acciones: {}, formularios: {}, cambios: {}, CLAVE };
   const $ = C.$ = (s, el = document) => el.querySelector(s);
   const esc = C.esc = (t) => String(t == null ? '' : t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   C.plata = (n) => (n < 0 ? '− ' : '') + '$ ' + Math.round(Math.abs(n)).toLocaleString('es-AR');
@@ -186,7 +186,7 @@
   C.montoPersona = (r, p) => C.gama(p.gama).tarifa * r.dias;
   // Extra: {id, nombre, precio, por: 'día' | 'una', cant}. Los «por día» se cobran por los días de la reserva
   C.montoExtra = (r, x) => x.precio * x.cant * (x.por === 'día' ? r.dias : 1);
-  C.montoReserva = (r) => r.personas.reduce((s, p) => s + C.montoPersona(r, p), 0) + (r.extras || []).reduce((s, x) => s + C.montoExtra(r, x), 0);
+  C.montoReserva = (r) => (r.total != null ? r.total : r.personas.reduce((s, p) => s + C.montoPersona(r, p), 0)) + (r.extras || []).reduce((s, x) => s + C.montoExtra(r, x), 0);
   C.garantiaReserva = (r) => r.personas.reduce((s, p) => s + C.gama(p.gama).garantia, 0);
   C.contar = (gamaId) => {
     const lista = S.equipos.filter((e) => !gamaId || e.gama === gamaId);
@@ -314,7 +314,8 @@
     <div class="portada-puertas">
       <a class="puerta" href="?cliente">${icono('reservar', 40)}<b>Web del rental</b><span>Lo que ve el cliente: la web y la reserva con fotos</span></a>
       <a class="puerta sec" href="#/inicio">${icono('inicio', 40)}<b>Entrar al panel</b><span>Para el equipo del rental</span></a>
-    </div></div>`;
+    </div>
+    <button type="button" class="btn" data-accion="tour-empezar">Presentar la demo, paso a paso</button></div>`;
   function render() {
     let { id, param } = ruta();
     document.body.classList.toggle('modo-cliente', CLIENTE || id === 'portada');

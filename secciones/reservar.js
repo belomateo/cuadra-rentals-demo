@@ -186,6 +186,7 @@
     if (!ps.length) ps.push({ nombre, tipo: 'Esquí', gama: elegidos()[0].p.g.id, nivel: '', desde, hasta, soloAccesorios: true });
     const { g, rs } = C.crearReservas({ nombre, contacto: nombre, tel, origen: 'Otros', ciudad: '', canal: C.cliente ? 'Web (fotos)' : 'Mostrador', nota: sueltos.length ? 'También: ' + sueltos.join(', ') : '' }, ps);
     rs.forEach((r) => r.personas.forEach((p, k) => { if (k || p.nombre !== nombre) p.porCompletar = true; }));
+    rs[0].total = total(); // mismas fechas para todos: un solo tramo; guarda el precio que vio el cliente (con descuento, esquís sueltos y accesorios)
     v.hecho = { nombre: g.nombre, items: Object.entries(v.cant), total: total(), desde: deIso(desde), hasta: deIso(hasta) };
     v.cant = {}; v.desde = v.hasta = ''; v.paso = 1;
     C.guardar(); C.render(); document.querySelector('#vista').scrollTop = 0;

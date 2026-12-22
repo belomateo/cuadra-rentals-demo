@@ -9,20 +9,21 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Instrument+Sans:wght@400;500;600;700&family=Work+Sans:wght@700&display=swap">
-<link rel="stylesheet" href="estilos.css?v=12">
-<link rel="stylesheet" href="secciones/reservar.css?v=12">
-<link rel="stylesheet" href="secciones/web.css?v=12">
-<link rel="stylesheet" href="secciones/asistente.css?v=12">
-<link rel="stylesheet" href="secciones/inicio.css?v=12">
-<link rel="stylesheet" href="secciones/reservas.css?v=12">
-<link rel="stylesheet" href="secciones/stock.css?v=12">
-<link rel="stylesheet" href="secciones/taller.css?v=12">
-<link rel="stylesheet" href="secciones/garantias.css?v=12">
-<link rel="stylesheet" href="secciones/caja.css?v=12">
-<link rel="stylesheet" href="secciones/clientes.css?v=12">
-<link rel="stylesheet" href="secciones/equipo.css?v=12">
-<link rel="stylesheet" href="secciones/integraciones.css?v=12">
-<link rel="stylesheet" href="secciones/configuracion.css?v=12">
+<link rel="stylesheet" href="estilos.css?v=15">
+<link rel="stylesheet" href="secciones/reservar.css?v=15">
+<link rel="stylesheet" href="secciones/web.css?v=15">
+<link rel="stylesheet" href="secciones/asistente.css?v=15">
+<link rel="stylesheet" href="secciones/tour.css?v=15">
+<link rel="stylesheet" href="secciones/inicio.css?v=15">
+<link rel="stylesheet" href="secciones/reservas.css?v=15">
+<link rel="stylesheet" href="secciones/stock.css?v=15">
+<link rel="stylesheet" href="secciones/taller.css?v=15">
+<link rel="stylesheet" href="secciones/garantias.css?v=15">
+<link rel="stylesheet" href="secciones/caja.css?v=15">
+<link rel="stylesheet" href="secciones/clientes.css?v=15">
+<link rel="stylesheet" href="secciones/equipo.css?v=15">
+<link rel="stylesheet" href="secciones/integraciones.css?v=15">
+<link rel="stylesheet" href="secciones/configuracion.css?v=15">
 </head>
 <body>
 <div class="app">
@@ -32,7 +33,8 @@
     <div class="pie-lateral">
       <label class="ver-como">Ver como<select id="rol"></select></label>
       <div class="usuario" id="usuario"></div>
-      <button class="reiniciar" id="reiniciar">Volver a los datos de ejemplo</button>
+      <button class="reiniciar" data-accion="tour-empezar">Presentar la demo, paso a paso</button>
+      <button class="reiniciar" id="reiniciar">Empezar de cero</button>
     </div>
   </aside>
   <header class="barra">
@@ -44,27 +46,29 @@
       <button type="button" class="escanear" data-accion="escanear" aria-label="Escanear etiqueta"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><path d="M7 12h10"/></svg><span>Escanear</span></button>
     </form>
     <span class="fecha" id="fecha"></span>
+    <a class="ver-web" href="?cliente#/web">Ver la web del cliente</a>
   </header>
   <main id="vista" tabindex="-1"></main>
   <nav class="nav-movil" id="nav-movil" aria-label="Secciones"></nav>
 </div>
 <div id="capa"></div>
 <div id="aviso" role="status" aria-live="polite"></div>
-<script src="datos.js?v=12"></script>
-<script src="nucleo.js?v=12"></script>
-<script src="secciones/web.js?v=12"></script>
-<script src="secciones/reservar.js?v=12"></script>
-<script src="secciones/asistente.js?v=12"></script>
-<script src="secciones/inicio.js?v=12"></script>
-<script src="secciones/reservas.js?v=12"></script>
-<script src="secciones/stock.js?v=12"></script>
-<script src="secciones/taller.js?v=12"></script>
-<script src="secciones/garantias.js?v=12"></script>
-<script src="secciones/caja.js?v=12"></script>
-<script src="secciones/clientes.js?v=12"></script>
-<script src="secciones/equipo.js?v=12"></script>
-<script src="secciones/integraciones.js?v=12"></script>
-<script src="secciones/configuracion.js?v=12"></script>
+<script src="datos.js?v=15"></script>
+<script src="nucleo.js?v=15"></script>
+<script src="secciones/web.js?v=15"></script>
+<script src="secciones/reservar.js?v=15"></script>
+<script src="secciones/asistente.js?v=15"></script>
+<script src="secciones/tour.js?v=15"></script>
+<script src="secciones/inicio.js?v=15"></script>
+<script src="secciones/reservas.js?v=15"></script>
+<script src="secciones/stock.js?v=15"></script>
+<script src="secciones/taller.js?v=15"></script>
+<script src="secciones/garantias.js?v=15"></script>
+<script src="secciones/caja.js?v=15"></script>
+<script src="secciones/clientes.js?v=15"></script>
+<script src="secciones/equipo.js?v=15"></script>
+<script src="secciones/integraciones.js?v=15"></script>
+<script src="secciones/configuracion.js?v=15"></script>
 <script>CUADRA.iniciar();</script>
 </body>
 </html>
