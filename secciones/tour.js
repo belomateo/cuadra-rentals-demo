@@ -6,7 +6,7 @@
     ['La web que vende', '?cliente#/web', 'Así ve tu web el cliente. Tocá «Armá tu reserva con el asistente» y escribí: «somos 2 del 20 al 24 de julio, principiantes». Después, nombre y WhatsApp.'],
     ['La reserva entra sola', '#/reservas/proximos', 'Nadie la cargó a mano: la reserva ya está en el panel, marcada «Nueva · desde la web».'],
     ['Entregar el equipo', '#/reservas/hoy', 'Abrí un grupo que retira hoy, asigná los equipos (o tocá Escanear) y que firme en la tablet.'],
-    ['Vuelve con un daño', '#/reservas/hoy', 'En un grupo que devuelve hoy, tocá Recibir y elegí «Con daño». Se cobra de la garantía y queda en la caja.'],
+    ['Vuelve con un daño', '#/reservas/hoy', 'En el grupo que devuelve hoy, tocá Recibir. Marcá un equipo «Con daño» y tocá «Devolver todos los equipos»: se cobra de la garantía y queda en la caja.'],
     ['El taller ya lo sabe', '#/taller', 'El equipo dañado entró solo a la cola del taller, con el arreglo y el tiempo que lleva.'],
     ['La caja del día', '#/caja', 'Toda la plata del día ordenada: alquileres, garantías y el daño. Al final, cerrá la caja.']
   ];

@@ -1,4 +1,5 @@
-// Reservas de Cuadra · Rentals: grupos de hoy, próximos días, lista de espera y reserva por audio.
+// Reservas de Cuadra · Rentals: hoy, todas (con buscador al toque), la ficha de cada reserva (entregar, devolver todo,
+// pagos, garantía y avisos al cliente), próximos días, lista de espera, reserva por audio y la reserva nueva en una pantalla.
 (function (C) {
   const { S, D, esc, norm } = C;
   const HOY = '18/07', ANIO = '2026', MIN_ISO = '2026-07-18', MAX_ISO = '2026-09-30', CORTE = 8;
@@ -18,10 +19,11 @@
   const opts = (arr, sel) => arr.map((x) => `<option ${x === sel ? 'selected' : ''}>${esc(x)}</option>`).join('');
   const campo = (lbl, ctl, cls = '') => { const id = 'rc' + (++uid); return `<div class="campo ${cls}"><label for="${id}">${lbl}</label>${ctl(id)}</div>`; };
   const ir = (hash) => { if (location.hash === hash) C.render(); else location.hash = hash; };
+  const yJunta = (a) => (a.length > 1 ? `${a.slice(0, -1).join(', ')} y ${a[a.length - 1]}` : a[0] || '');
   // Equipos de esta reserva que todavía están afuera
   const afuera = (r) => r.personas.map((p, k) => [p, k, p.equipo && C.equipo(p.equipo)]).filter(([p, , e]) => e && !p.devuelto && e.reserva === r.id && e.estado === 'alquilado');
-  // Lista larga: corta en CORTE filas y deja un «Ver todas». filas = html de cada fila (o grupo de filas)
-  const cortar = (filas, clave, todas) => (todas || S.ui[clave] || filas.length <= CORTE ? filas.join('')
+  // Lista larga: corta en CORTE filas y deja un «Ver todas» (no corta para esconder solo 1 o 2). filas = html de cada fila
+  const cortar = (filas, clave, todas) => (todas || S.ui[clave] || filas.length <= CORTE + 2 ? filas.join('')
     : `${filas.slice(0, CORTE).join('')}<button type="button" class="mas-link" data-accion="res-todas" data-clave="${clave}">Ver todas (${filas.length})</button>`);
   const errorFechas = (a, b) => {
     const ok = (s) => /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(s));
@@ -37,18 +39,55 @@
   const pruebaHoy = (gid) => C.reservasDe(gid).find((r) => r.estado === 'manana' && r.prueba && r.prueba.dia === HOY);
   const cuandoPrueba = (pr) => `Prueba ${pr.dia === HOY ? 'hoy' : 'el ' + pr.dia} a las ${pr.hora}`;
 
+  // ---------- Plata, garantía y avisos de cada reserva ----------
+  // Lo pagado sale de cada persona (lo que pagó al reservar) y de lo que se cobró después en el local
+  const pagado = (r) => r.personas.filter((p) => p.pago && p.pago !== 'Pendiente').reduce((s, p) => s + C.montoPersona(r, p), 0) + (r.cobros || []).reduce((s, c) => s + c.monto, 0);
+  const falta = (r) => Math.max(0, C.montoReserva(r) - pagado(r));
+  const garDe = (r) => S.garantias.find((x) => x.reserva === r.id);
+  const retenida = (g) => !!g && (g.estado === 'retenida' || g.estado === 'vence_hoy');
+  const daniosDe = (g) => (g ? g.danios || (g.danio ? [g.danio] : []) : []);
+  const enUso = (r) => r.estado === 'en_curso' || r.estado === 'devuelve_hoy'; // ya tienen el equipo: se puede devolver
+  const conectada = (id) => (S.integraciones.find((i) => i.id === id) || {}).estado === 'conectada';
+  // Los avisos al cliente van por mail si dejó uno; si no, por WhatsApp (en la demo se simulan)
+  const canal = (g) => (!g ? '' : g.email && conectada('correo') ? 'mail' : g.tel && conectada('whatsapp') ? 'WhatsApp' : '');
+  const destino = (g, por) => (por === 'mail' ? g.email : g.tel);
+  const avisar = (r, tipo) => { const por = canal(C.grupo(r.grupo)); if (por) (r.avisos = r.avisos || []).push({ tipo, por, hora: C.ahora() }); return por; };
+  const ESTADOS = { retira_hoy: ['Retira hoy', 'info'], devuelve_hoy: ['Devuelve hoy', 'aviso'], en_curso: ['En curso', ''], devuelta: ['Terminada', 'ok'] };
+  const estadoDe = (r) => {
+    if (ESTADOS[r.estado]) return ESTADOS[r.estado];
+    if ((C.grupo(r.grupo) || {}).canal === 'Web (fotos)' && !r.prueba) return ['Nueva · desde la web', 'ok'];
+    if (r.prueba && r.prueba.dia === HOY) return [`Prueba hoy ${r.prueba.hora}`, 'info'];
+    return [r.desde === '19/07' ? 'Retira mañana' : `Retira el ${r.desde}`, ''];
+  };
+  const CANALES = { 'Web (fotos)': 'la web', Web: 'la web', 'WhatsApp (audio)': 'un audio de WhatsApp', WhatsApp: 'WhatsApp', Instagram: 'Instagram', Mostrador: 'el mostrador' };
+
   // ---------- Pestañas ----------
   const ALIAS = { grupos: 'hoy', transfers: 'hoy', agenda: 'proximos' };
+  const PARTES = ['hoy', 'todas', 'proximos', 'espera', 'audio'];
   C.V.reservas = (param) => {
-    const clave = ['hoy', 'proximos', 'espera', 'audio'].includes(param) ? param : ALIAS[param] || 'hoy';
-    return C.subtabs('reservas', clave, [['hoy', 'Hoy'], ['proximos', 'Próximos días'], ['espera', 'Lista de espera', S.espera.length], ['audio', 'Por audio']])
-      + ({ hoy: vistaHoy, proximos: vistaProximos, espera: vistaEspera, audio: vistaAudio })[clave]();
+    if (param === 'nueva') return vistaNueva();
+    const r = C.reserva(param), q = (S.ui.resQ || '').trim();
+    const clave = r || q ? 'todas' : PARTES.includes(param) ? param : ALIAS[param] || 'hoy';
+    const tabs = C.subtabs('reservas', clave, [['hoy', 'Hoy'], ['todas', 'Todas', S.reservas.length], ['proximos', 'Próximos días'], ['espera', 'Lista de espera', S.espera.length], ['audio', 'Por audio']]);
+    if (r) return tabs + vistaFicha(r);
+    return tabs + buscador() + (clave === 'todas' ? vistaTodas() : ({ hoy: vistaHoy, proximos: vistaProximos, espera: vistaEspera, audio: vistaAudio })[clave]());
   };
-  C.cab.reservas = () => `<a class="btn sec" href="?cliente#/reservar" target="_blank" rel="noopener">${C.icono('reservar', 16)}Reserva con fotos</a>${C.btn('Enlace para clientes', { accion: 'rv-enlace', tipo: 'sec' })}${C.puede('reservar') ? C.btn('Nueva reserva', { accion: 'res-nueva', icono: 'mas' }) : ''}`;
+  C.cab.reservas = (param) => (param === 'nueva' ? '' : `<a class="btn sec" href="?cliente#/reservar" target="_blank" rel="noopener">${C.icono('reservar', 16)}Reserva con fotos</a>${C.btn('Enlace para clientes', { accion: 'rv-enlace', tipo: 'sec' })}${C.puede('reservar') ? C.btn('Nueva reserva', { accion: 'res-nueva', icono: 'mas' }) : ''}`);
   C.acciones['res-todas'] = (d) => { S.ui[d.clave] = true; C.guardar(); C.render(); };
 
+  // Buscador de arriba: se escribe y aparecen al toque las reservas que coinciden, en cualquier parte
+  const buscador = () => `<div class="res-buscador">${C.icono('buscar', 18)}<input id="res-q" type="search" data-busca="resQ" value="${esc(S.ui.resQ || '')}" placeholder="Buscá una reserva: nombre, teléfono, mail o número de equipo" aria-label="Buscar reserva" autocomplete="off">${S.ui.resQ ? C.btn('Borrar', { accion: 'res-q-borrar', tipo: 'fan', chico: true }) : ''}</div>`;
+  C.acciones['res-q-borrar'] = () => { S.ui.resQ = ''; C.guardar(); C.render(); const i = document.getElementById('res-q'); if (i) i.focus(); };
+  // Tocar otra parte de Reservas borra la búsqueda; «Todas» y las fichas la conservan para volver a los resultados
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest && e.target.closest('.subtabs a[href^="#/reservas/"]');
+    if (!a || !S.ui.resQ || /\/todas$/.test(a.getAttribute('href'))) return;
+    S.ui.resQ = ''; C.guardar();
+    if (location.hash === a.getAttribute('href')) C.render();
+  });
+
   // ---------- Hoy ----------
-  function filaPersona(r, p, k) {
+  function filaPersona(r, p, k, cls = 'sub') {
     const e = p.equipo && C.equipo(p.equipo), hecha = p.devuelto || r.estado === 'devuelta', puede = C.puede('asignar') && !hecha;
     const datos = [p.tipo, p.nivel, p.altura ? `${p.altura} cm` : '', p.peso ? `${p.peso} kg` : '', p.calzado ? `calzado ${p.calzado}` : ''].filter(Boolean);
     if (!p.altura && !p.peso && !p.calzado) datos.push('sin medidas');
@@ -59,7 +98,7 @@
         : !e ? C.btn('Asignar equipo', mano)
           : r.estado === 'devuelve_hoy' ? '' : C.btn('Cambiar', Object.assign({ tipo: 'sec' }, mano));
     return C.fila({
-      cls: 'sub', lead: C.avatar(p.nombre, 28), titulo: esc(p.nombre), meta: `${C.marca(p.gama)} · ${esc(datos.join(' · '))}`, acc,
+      cls, lead: C.avatar(p.nombre, 28), titulo: esc(p.nombre), meta: `${C.marca(p.gama)} · ${esc(datos.join(' · '))}`, acc,
       lado: hecha ? C.estado('Devuelta') + (e ? C.placa(e.n) : '')
         : p.porCompletar ? C.estado('Faltan nombre y talles', 'aviso') + '<span class="muted">Sin equipo</span>'
           : C.estado(p.contrato ? 'Firmó' : 'Falta firmar', p.contrato ? 'ok' : 'aviso') + (e ? C.placa(e.n) : '<span class="muted">Sin equipo</span>')
@@ -91,7 +130,8 @@
     if (abierto) {
       if (multi) html += `<div class="res-nota">${C.nota(`Van en días distintos: quedan en ${rs.length} reservas del mismo grupo.`)}</div>`;
       html += rs.map((r) => (multi ? `<div class="res-tramo">${esc(r.desde)} al ${esc(r.hasta)} · ${nPers(r.personas.length)}</div>` : '')
-        + r.personas.map((p, k) => filaPersona(r, p, k)).join('') + filaExtras(r)).join('');
+        + r.personas.map((p, k) => filaPersona(r, p, k)).join('') + filaExtras(r)
+        + `<a class="mas-link" href="#/reservas/${esc(r.id)}">Ver la reserva: pagos, garantía y avisos</a>`).join('');
     }
     return html;
   }
@@ -247,6 +287,7 @@
 
   // Daños típicos al devolver: [qué, trabajo del taller, costo del arreglo]
   const DANIOS = [['Base rayada', 'Reparar base', 45000], ['Canto golpeado', 'Afilar cantos', 60000], ['Fijación floja o rota', 'Ajustar fijaciones', 90000]];
+  const ES_DANIO = /^d\d$/; // valor de «Con daño» en el selector de cada equipo
   // Anota el daño en la garantía de la reserva (la crea si la reserva no tenía) y cobra el arreglo de ahí
   function danio(r, g, e, [que, , costo]) {
     let gar = S.garantias.find((x) => x.reserva === r.id && (x.estado === 'retenida' || x.estado === 'vence_hoy'));
@@ -257,31 +298,235 @@
     S.movimientos.push({ hora: C.ahora(), concepto: `Daño #${e.n} · ${que.toLowerCase()} (garantía de ${C.primerNombre(gar.cliente)})`, categoria: 'Daños', medio: 'Tarjeta', monto });
   }
 
-  // Recibir: cada equipo vuelve al stock, va al taller con un trabajo o vuelve con daño
+  // Recibir (desde Hoy): abre la ficha de la reserva que vuelve, con «Devolver todos los equipos»
   C.acciones['res-recibir'] = (d) => {
-    const g = C.grupo(d.g); if (!g || !C.puede('asignar')) return;
-    const filas = C.reservasDe(g.id).flatMap((r) => afuera(r).map(([p, , e]) => ({ p, e })));
-    if (!filas.length) { C.aviso('Ya está todo devuelto'); return; }
-    C.modal(`<h3>Recibir a ${esc(g.nombre)}</h3><p class="modal-sub">Elegí qué pasa con cada equipo.</p>
-      <form id="res-form-devolver"><input type="hidden" name="g" value="${esc(g.id)}">
-        <div class="lista res-modal-lista">${filas.map(({ p, e }) => C.fila({
-          lead: C.placa(e.n), titulo: esc(p.nombre), meta: `${esc(e.marca)} ${esc(e.modelo)} · ${e.largo} cm`,
-          lado: `<div class="campo"><select name="e-${e.n}" aria-label="Qué hacer con el ${e.n}"><option value="">Al stock</option>${D.trabajos.map((t) => `<option value="${esc(t[0])}">Al taller · ${esc(t[0].toLowerCase())} (${t[1]} min)</option>`).join('')}${DANIOS.map(([que, , costo], i) => `<option value="d${i}">Con daño · ${esc(que.toLowerCase())} (${C.plata(costo)})</option>`).join('')}</select></div>`
-        })).join('')}</div>
-        <p class="muted">Si vuelve con daño, el arreglo se descuenta de la garantía y queda en la caja.</p>
-        <div class="acciones">${C.btn(`Recibir ${filas.length === 1 ? 'el equipo' : `los ${filas.length} equipos`}`, { submit: true })}<button type="button" class="btn fan" data-cerrar>Cancelar</button></div></form>`);
+    const rs = C.reservasDe(d.g).filter((r) => enUso(r) && afuera(r).length);
+    const r = rs.find((x) => x.estado === 'devuelve_hoy') || rs[0];
+    if (!r) { C.aviso('Ya está todo devuelto'); return; }
+    ir('#/reservas/' + r.id);
   };
-  C.formularios['res-form-devolver'] = (fd) => {
-    const g = C.grupo(String(fd.get('g'))); if (!g || !C.puede('asignar')) return;
-    let stock = 0, taller = 0, rotos = 0;
-    C.reservasDe(g.id).forEach((r) => afuera(r).forEach(([, , e]) => {
-      const t = String(fd.get('e-' + e.n) || ''), dn = /^d\d$/.test(t) ? DANIOS[+t[1]] : null;
-      const trabajo = dn ? dn[1] : D.trabajos.some((x) => x[0] === t) ? t : '';
-      if (dn) { danio(r, g, e, dn); rotos++; } // antes de devolver: con daño la garantía no se libera sola
-      C.devolver(e.n, trabajo || null);
-      if (trabajo) taller++; else stock++;
-    }));
-    C.cerrarModal(); C.render(); C.aviso(`Recibidos: ${stock} al stock y ${taller} al taller${rotos ? ` · ${rotos} con daño, descontado de la garantía` : ''}`);
+
+  // ---------- Todas: buscador al toque y filtros con la cuenta de cada uno ----------
+  const FILTROS = [
+    ['todas', 'Todas', () => true],
+    ['retira_hoy', 'Retiran hoy', (r) => r.estado === 'retira_hoy'],
+    ['devuelve_hoy', 'Devuelven hoy', (r) => r.estado === 'devuelve_hoy'],
+    ['en_curso', 'En curso', (r) => r.estado === 'en_curso'],
+    ['manana', 'Próximas', (r) => r.estado === 'manana'],
+    ['falta', 'Falta pagar', (r) => falta(r) > 0],
+    ['devuelta', 'Terminadas', (r) => r.estado === 'devuelta']
+  ];
+  const ORDEN = { retira_hoy: 0, devuelve_hoy: 1, en_curso: 2, manana: 3, devuelta: 4 };
+  // Todo lo que sirve para encontrarla: grupo, contacto, teléfono (con y sin espacios), mail, personas y números de equipo
+  const textoDe = (r) => {
+    const g = C.grupo(r.grupo) || {};
+    return norm([g.nombre, g.contacto, g.tel, String(g.tel || '').replace(/\D/g, ''), g.email, ...r.personas.map((p) => `${p.nombre} ${p.equipo || ''}`)].join(' '));
+  };
+  function filaReserva(r) {
+    const g = C.grupo(r.grupo) || { nombre: 'Grupo' }, [txt, tono] = estadoDe(r), deber = falta(r);
+    return C.fila({
+      href: `#/reservas/${r.id}`, lead: C.avatar(g.nombre, 34),
+      titulo: esc(g.nombre) + (g.contacto && g.contacto !== g.nombre ? ` <span class="res-de">${esc(g.contacto)}</span>` : ''),
+      meta: [nPers(r.personas.length), `${r.desde} al ${r.hasta}`, g.tel].filter(Boolean).map(esc).join(' · '),
+      lado: (deber ? C.estado(`Falta ${C.plata(deber)}`, 'aviso') : '') + C.estado(txt, tono)
+    });
+  }
+  function vistaTodas() {
+    const crudo = (S.ui.resQ || '').trim(), q = norm(crudo), f = FILTROS.find((x) => x[0] === S.ui.resFiltro) || FILTROS[0];
+    const halladas = S.reservas.filter((r) => !q || textoDe(r).includes(q));
+    const chips = FILTROS.map(([k, l, ok]) => {
+      const on = k === f[0];
+      return `<button type="button" class="res-chip${on ? ' on' : ''}" data-accion="segmento" data-clave="resFiltro" data-valor="${k}" aria-pressed="${on}">${esc(l)}<b class="num">${halladas.filter(ok).length}</b></button>`;
+    }).join('');
+    const lista = halladas.filter(f[2]).sort((a, b) => ORDEN[a.estado] - ORDEN[b.estado] || aIso(a.desde).localeCompare(aIso(b.desde)));
+    return `<div class="res-chips" role="group" aria-label="Filtrar reservas">${chips}</div>` + C.panel({
+      titulo: crudo ? `Resultados para «${crudo}»` : f[0] === 'todas' ? 'Todas las reservas' : f[1], sub: `${lista.length} ${lista.length === 1 ? 'reserva' : 'reservas'}`, sinPad: true,
+      cuerpo: lista.length ? `<div class="lista">${cortar(lista.map(filaReserva), 'resTodasLista', !!q)}</div>`
+        : C.vacio(q ? 'No hay reservas con eso. Probá con otro nombre, el teléfono o el número del equipo.' : 'No hay reservas acá.')
+    });
+  }
+
+  // ---------- Ficha de una reserva: en qué paso está, los equipos, la plata, la garantía y los avisos ----------
+  function pasos(r, fuera) {
+    const n = r.personas.length, con = r.personas.filter((p) => p.equipo).length, deber = falta(r), gar = garDe(r);
+    const entregada = enUso(r) || r.estado === 'devuelta' || (n > 0 && con === n);
+    const devuelta = r.estado === 'devuelta', cerrada = devuelta && !deber && !retenida(gar);
+    const hechos = [true, entregada, devuelta, cerrada], ahora = hechos.indexOf(false);
+    const sub = [
+      r.creada ? `Hoy a las ${r.creada}` : 'Confirmada',
+      entregada ? (r.estado === 'retira_hoy' ? 'Hoy' : `El ${r.desde}`) : r.estado === 'retira_hoy' ? `Hoy · ${con} de ${n} con equipo` : `Retira el ${r.desde}`,
+      devuelta ? 'Todo de vuelta' : r.estado === 'devuelve_hoy' ? `Hoy · ${fuera} por recibir` : `Vuelve el ${r.hasta}`,
+      cerrada ? 'Pago y garantía al día' : deber ? `Falta cobrar ${C.plata(deber)}` : devuelta ? 'Falta resolver la garantía' : 'Al devolver y pagar'
+    ];
+    return `<ol class="res-pasos" aria-label="En qué paso está">${['Reservada', 'Entregada', 'Devuelta', 'Cerrada'].map((l, i) => `<li class="${hechos[i] ? 'hecho' : i === ahora ? 'ahora' : ''}"${i === ahora ? ' aria-current="step"' : ''}>
+      <span class="res-paso-n">${hechos[i] ? C.icono('check', 14) : i + 1}</span><span class="res-paso-t"><b>${l}</b><span>${esc(sub[i])}</span></span></li>`).join('')}</ol>`;
+  }
+  // Un equipo afuera: elegís cómo vuelve (bien, al taller o con daño) y lo devolvés solo, o todos juntos arriba
+  function filaVuelve(r, p, e, puede) {
+    const v = vuelve(r.id)[e.n] || '', dn = ES_DANIO.test(v) ? DANIOS[+v[1]] : null;
+    const sel = `<select class="res-vuelve" id="rv-${esc(r.id)}-${e.n}" data-cambio="res-vuelve" data-r="${esc(r.id)}" data-n="${e.n}" aria-label="Cómo vuelve el ${e.n}">
+      <option value="">Vuelve bien · al stock</option>${D.trabajos.map(([t]) => `<option value="${esc(t)}"${v === t ? ' selected' : ''}>Al taller · ${esc(t.toLowerCase())}</option>`).join('')}${DANIOS.map(([que, , costo], i) => `<option value="d${i}"${v === 'd' + i ? ' selected' : ''}>Con daño · ${esc(que.toLowerCase())} (${C.plata(costo)})</option>`).join('')}</select>`;
+    return C.fila({
+      cls: 'res-fv', lead: C.avatar(p.nombre, 28), titulo: esc(p.nombre),
+      meta: `${C.marca(p.gama)} · ${esc(e.marca)} ${esc(e.modelo)} · ${e.largo} cm${puede ? `<span class="res-vuelve-c">${sel}</span>` : ''}`,
+      lado: (dn ? C.estado(`Con daño · ${C.plata(dn[2])}`, 'aviso') : v ? C.estado('Va al taller', 'aviso') : '') + C.placa(e.n),
+      acc: puede ? C.btn('Devolver', { accion: 'res-dev-uno', tipo: 'sec', chico: true, data: { r: r.id, n: e.n } }) : ''
+    });
+  }
+  function vistaFicha(r) {
+    const g = C.grupo(r.grupo) || { id: '', nombre: 'Grupo', contacto: '', tel: '' }, fuera = enUso(r) ? afuera(r) : [], [txt, tono] = estadoDe(r);
+    const datos = [g.contacto !== g.nombre ? g.contacto : '', g.tel, g.email, g.ciudad || g.origen, CANALES[g.canal] ? `Entró por ${CANALES[g.canal]}` : ''].filter(Boolean);
+    const otras = C.reservasDe(g.id).filter((x) => x !== r);
+    const puede = C.puede('asignar'), con = r.personas.filter((p) => p.equipo).length;
+    const filas = r.personas.map((p, k) => {
+      const e = p.equipo && C.equipo(p.equipo);
+      return enUso(r) && e && !p.devuelto && e.reserva === r.id && e.estado === 'alquilado' ? filaVuelve(r, p, e, puede) : filaPersona(r, p, k, '');
+    }).join('') + filaExtras(r);
+    const equipos = C.panel({
+      titulo: 'Equipos', sub: fuera.length ? `${fuera.length} ${fuera.length === 1 ? 'equipo afuera' : 'equipos afuera'}` : `${con} de ${r.personas.length} con equipo`, sinPad: true,
+      acciones: fuera.length && puede ? C.btn(fuera.length === 1 ? 'Devolver el equipo' : `Devolver todos los equipos (${fuera.length})`, { accion: 'res-dev-todo', data: { r: r.id } }) : '',
+      cuerpo: `${fuera.length && puede ? '<p class="res-ayuda">Si alguno vuelve roto o tiene que ir al taller, marcalo en su fila. El resto vuelve al stock.</p>' : ''}<div class="lista">${filas}</div>`
+    });
+    return `<a class="res-volver" href="#/reservas/todas">${C.icono('flecha', 14)}Todas las reservas</a>
+      <section class="res-ficha"><div class="res-ficha-tit">${C.avatar(g.nombre, 44)}<div class="res-ficha-txt"><h2>${esc(g.nombre)}</h2><p>${datos.map(esc).join(' · ')}</p></div>${C.estado(txt, tono)}</div>${pasos(r, fuera.length)}</section>
+      ${otras.length ? C.nota(`${esc(g.nombre)} tiene ${otras.length === 1 ? 'otra reserva' : `${otras.length} reservas más`}: ${otras.map((x) => `<a href="#/reservas/${esc(x.id)}">${esc(x.desde)} al ${esc(x.hasta)}</a>`).join(' · ')}`) : ''}
+      <div class="grid-2 res-ficha-grid"><div class="pila">${equipos}${panelAvisos(r, g)}</div><div class="pila">${panelPagos(r)}${panelGarantia(r)}</div></div>`;
+  }
+
+  // ---------- Devolver: uno por uno o todos juntos, con confirmación ----------
+  // Cómo vuelve cada equipo (se elige antes de devolver): '' al stock, un trabajo del taller o «dN» con daño
+  const vuelve = (rid) => { S.ui.vuelve = S.ui.vuelve || {}; return (S.ui.vuelve[rid] = S.ui.vuelve[rid] || {}); };
+  C.cambios['res-vuelve'] = (el) => {
+    vuelve(el.dataset.r)[el.dataset.n] = el.value; C.guardar();
+    const id = el.id; C.render(); const x = document.getElementById(id); if (x) x.focus();
+  };
+  const comoVuelve = (rid, n) => {
+    const t = vuelve(rid)[n] || '', dn = ES_DANIO.test(t) ? DANIOS[+t[1]] : null;
+    return dn ? { txt: `Con daño · ${dn[0].toLowerCase()}`, dn, trabajo: dn[1] } : D.trabajos.some((x) => x[0] === t) ? { txt: `Al taller · ${t.toLowerCase()}`, trabajo: t } : { txt: 'Al stock', trabajo: '' };
+  };
+  // Con daño primero se anota en la garantía (así no se libera sola) y después vuelve al taller
+  function devolverEquipos(r, items) {
+    const g = C.grupo(r.grupo) || { nombre: 'Grupo' }, res = { stock: 0, taller: 0, rotos: 0 };
+    items.forEach(([, , e]) => {
+      const c = comoVuelve(r.id, e.n);
+      if (c.dn) { danio(r, g, e, c.dn); res.rotos++; }
+      C.devolver(e.n, c.trabajo || null);
+      if (c.trabajo) res.taller++; else res.stock++;
+      delete vuelve(r.id)[e.n];
+    });
+    if (r.estado === 'devuelta') res.aviso = avisar(r, 'devolucion');
+    C.guardar(); return res;
+  }
+  const textoDev = ({ stock, taller, rotos, aviso }) => [stock && `${stock} al stock`, taller && `${taller} al taller`].filter(Boolean).join(' y ')
+    + (rotos ? ` · ${rotos} con daño, cobrado de la garantía` : '') + (aviso ? ` · aviso enviado por ${aviso}` : '');
+  C.acciones['res-dev-uno'] = (d) => {
+    const r = C.reserva(d.r), it = r && enUso(r) && afuera(r).find(([, , e]) => e.n === +d.n);
+    if (!it || !C.puede('asignar')) return;
+    const c = comoVuelve(r.id, +d.n), res = devolverEquipos(r, [it]);
+    C.render(); C.aviso(`El #${d.n} ${c.dn ? 'volvió con daño: se cobra de la garantía' : c.trabajo ? 'volvió y entró al taller' : 'volvió al stock'}${r.estado === 'devuelta' ? ` · reserva terminada${res.aviso ? `, aviso enviado por ${res.aviso}` : ''}` : ''}`);
+  };
+  C.acciones['res-dev-todo'] = (d) => {
+    const r = C.reserva(d.r), g = r && C.grupo(r.grupo); if (!r || !g || !C.puede('asignar')) return;
+    const items = enUso(r) ? afuera(r) : []; if (!items.length) { C.aviso('Ya está todo devuelto'); return; }
+    const filas = items.map(([p, , e]) => { const c = comoVuelve(r.id, e.n); return C.fila({ lead: C.placa(e.n), titulo: esc(p.nombre), lado: C.estado(c.txt, c.trabajo ? 'aviso' : 'ok') }); }).join('');
+    const cobro = items.reduce((s, [, , e]) => { const c = comoVuelve(r.id, e.n); return s + (c.dn ? Math.min(c.dn[2], C.garantiaReserva(r) || c.dn[2]) : 0); }, 0);
+    const al = items.filter(([, , e]) => comoVuelve(r.id, e.n).trabajo).length, por = canal(g);
+    const lineas = [
+      al ? `${al === 1 ? 'Un equipo entra' : `${al} equipos entran`} a la cola del taller con su trabajo.` : 'Todos vuelven al stock, listos para alquilar.',
+      cobro ? `Se cobran ${C.plata(cobro)} de la garantía por el daño y quedan en la caja.` : retenida(garDe(r)) ? `La garantía se libera sola: ${C.plata(C.garantiaReserva(r))} vuelven a la tarjeta.` : '',
+      por ? `Le avisamos por ${por} a ${esc(destino(g, por))} que recibimos todo.` : ''
+    ].filter(Boolean);
+    C.modal(`<h3>Devolver todos los equipos</h3><p class="modal-sub">${items.length === 1 ? 'Vuelve 1 equipo' : `Vuelven ${items.length} equipos`} de ${esc(g.nombre)}.</p>
+      <div class="lista res-modal-lista">${filas}</div>
+      <ul class="res-conf">${lineas.map((l) => `<li>${C.icono('check', 16)}<span>${l}</span></li>`).join('')}</ul>
+      <div class="acciones">${C.btn('Confirmar devolución', { accion: 'res-dev-ok', data: { r: r.id } })}<button type="button" class="btn fan" data-cerrar>Cancelar</button></div>`);
+  };
+  C.acciones['res-dev-ok'] = (d) => {
+    const r = C.reserva(d.r); if (!r || !C.puede('asignar')) return;
+    const items = enUso(r) ? afuera(r) : []; if (!items.length) { C.cerrarModal(); return; }
+    const res = devolverEquipos(r, items); C.cerrarModal(); C.render(); C.aviso(`Listo: ${textoDev(res)}`);
+  };
+
+  // ---------- Pagos: cuánto es, cuánto pagó y cobrar lo que falta (queda en la caja) ----------
+  const MEDIOS = { Efectivo: 'en efectivo', Tarjeta: 'con tarjeta', Transferencia: 'por transferencia' };
+  const linea = (t, v, cls = '') => `<div class="res-linea ${cls}"><span>${t}</span><b class="num">${v}</b></div>`;
+  function panelPagos(r) {
+    const total = C.montoReserva(r), deber = falta(r), ext = (r.extras || []).reduce((s, x) => s + C.montoExtra(r, x), 0);
+    const porMedio = {};
+    r.personas.forEach((p) => { if (p.pago && p.pago !== 'Pendiente') porMedio[p.pago] = (porMedio[p.pago] || 0) + C.montoPersona(r, p); });
+    (r.cobros || []).forEach((c) => { porMedio[c.medio] = (porMedio[c.medio] || 0) + c.monto; });
+    const medios = Object.entries(porMedio);
+    const cuerpo = `<div class="res-saldo ${deber ? 't-aviso' : 't-ok'}">${deber ? `<span>Falta pagar</span><b class="num">${C.plata(deber)}</b>` : `<span>${C.icono('check', 18)}Todo pagado</span><b class="num">${C.plata(total)}</b>`}</div>
+      ${linea(`Alquiler · ${nPers(r.personas.length)} · ${r.dias} ${r.dias === 1 ? 'día' : 'días'}`, C.plata(total - ext))}${ext ? linea('Extras', C.plata(ext)) : ''}
+      ${linea('Total', C.plata(total), 'fuerte')}${linea('Pagado', C.plata(Math.min(total, pagado(r))))}
+      ${medios.length ? `<p class="res-medios">${medios.map(([m, v]) => `${esc(m)} ${C.plata(v)}`).join(' · ')}</p>` : ''}
+      ${deber && C.puede('caja') ? `<div class="acciones res-cobrar">${C.btn(`Cobrar ${C.plata(deber)}`, { accion: 'res-cobrar', data: { r: r.id } })}</div>` : ''}`;
+    return C.panel({ titulo: 'Pagos', cuerpo });
+  }
+  C.acciones['res-cobrar'] = (d) => {
+    const r = C.reserva(d.r), g = r && C.grupo(r.grupo), deber = r ? falta(r) : 0;
+    if (!r || !deber || !C.puede('caja')) return;
+    C.modal(`<h3>Cobrar ${C.plata(deber)}</h3><p class="modal-sub">${esc(g ? g.nombre : 'Reserva')} · ${esc(r.desde)} al ${esc(r.hasta)}. Elegí cómo paga: queda anotado en la caja del día.</p>
+      <div class="opciones">${Object.keys(MEDIOS).map((m) => `<button type="button" data-accion="res-cobrar-ok" data-r="${esc(r.id)}" data-medio="${m}"><b>${m}</b></button>`).join('')}</div>
+      <div class="acciones"><button type="button" class="btn fan" data-cerrar>Cancelar</button></div>`);
+  };
+  C.acciones['res-cobrar-ok'] = (d) => {
+    const r = C.reserva(d.r), g = r && C.grupo(r.grupo), deber = r ? falta(r) : 0;
+    if (!r || !deber || !C.puede('caja') || !MEDIOS[d.medio]) return;
+    (r.cobros = r.cobros || []).push({ medio: d.medio, monto: deber, hora: C.ahora() });
+    S.movimientos.push({ hora: C.ahora(), concepto: `Alquiler · ${g ? g.nombre : 'Reserva'} (saldo)`, categoria: 'Alquiler', medio: d.medio, monto: deber });
+    C.guardar(); C.cerrarModal(); C.render(); C.aviso(`Cobrado ${C.plata(deber)} ${MEDIOS[d.medio]} · quedó en la caja`);
+  };
+
+  // ---------- Garantía: lo retenido en la tarjeta y lo que se cobró por daños ----------
+  function panelGarantia(r) {
+    const gar = garDe(r), monto = C.garantiaReserva(r), ds = daniosDe(gar);
+    const txt = !gar ? (r.estado === 'devuelta' ? 'No quedó plata retenida.' : `Se retiene al retirar: ${C.plata(monto)} en la tarjeta, sin cobrarlos. Se libera sola cuando vuelve todo bien.`)
+      : retenida(gar) ? `${C.estado('Retenida', 'info')}<b class="num">${C.plata(monto)}</b> · ${esc(gar.tarjeta)}<br>${ds.length ? 'Queda retenida hasta resolver el daño.' : 'Se libera sola cuando vuelve todo bien.'}`
+        : gar.estado === 'liberada' ? `${C.estado('Liberada', 'ok')}Volvió a la tarjeta: no se cobró nada.` : `${C.estado('Cobrada')}${esc(gar.tarjeta)}`;
+    const danios = ds.map((x) => C.fila({ lead: x.equipo ? C.placa(x.equipo) : '', titulo: esc(x.que), meta: x.arreglado ? 'Arreglado' : 'En el taller', lado: `<span class="num">${C.plata(x.costo)}</span>` })).join('');
+    return C.panel({
+      titulo: 'Garantía', acciones: gar && C.visible('garantias') ? C.btn('Ver en Garantías', { href: '#/garantias', tipo: 'fan', chico: true }) : '',
+      cuerpo: `<p class="res-gar">${txt}</p>${danios ? `<div class="lista res-danios">${danios}</div>` : ''}`
+    });
+  }
+
+  // ---------- Avisos al cliente: la confirmación al reservar y el «recibimos todo» al devolver ----------
+  const AVISOS = { confirmacion: 'Confirmación de la reserva', devolucion: 'Recibimos los equipos' };
+  function panelAvisos(r, g) {
+    const c = canal(g), hechos = [{ tipo: 'confirmacion', hora: r.creada || '', por: c }, ...(r.avisos || [])].filter((a) => a.por);
+    const ic = (por) => `<span class="res-ex-ic">${C.icono(por === 'mail' ? 'mail' : 'chat', 16)}</span>`;
+    const filas = hechos.map((a) => C.fila({
+      lead: ic(a.por), titulo: AVISOS[a.tipo], meta: `Por ${a.por} a ${esc(destino(g, a.por))} · ${a.hora ? `hoy a las ${esc(a.hora)}` : 'al reservar'}`,
+      lado: C.estado('Enviado', 'ok'), acc: C.btn('Ver', { accion: 'res-aviso', tipo: 'sec', chico: true, data: { r: r.id, tipo: a.tipo, por: a.por, hora: a.hora } })
+    })).join('') + (c && r.estado !== 'devuelta' ? C.fila({ lead: ic(c), titulo: AVISOS.devolucion, meta: 'Sale solo cuando vuelve todo el equipo', lado: C.estado('Programado') }) : '');
+    return C.panel({
+      titulo: 'Avisos al cliente', sub: c ? `por ${c}` : '', sinPad: true,
+      cuerpo: filas ? `<div class="lista">${filas}</div>` : C.vacio('No dejó mail ni WhatsApp para avisarle.')
+    });
+  }
+  const equiposDe = (r) => {
+    const m = new Map();
+    r.personas.forEach((p) => { const k = `${p.tipo.toLowerCase()} ${C.gama(p.gama).nombre.toLowerCase()}`; m.set(k, (m.get(k) || 0) + 1); });
+    return [...[...m].map(([k, n]) => `${n} ${k}`), ...(r.extras || []).map((x) => nombreCant(x, x.cant))].join(' · ');
+  };
+  // Vista previa del aviso, como le llega al cliente
+  C.acciones['res-aviso'] = (d) => {
+    const r = C.reserva(d.r), g = r && C.grupo(r.grupo); if (!r || !g || !AVISOS[d.tipo]) return;
+    const hola = `<p>Hola ${esc(C.primerNombre(g.contacto || g.nombre))},</p>`, ds = daniosDe(garDe(r)), deber = falta(r);
+    const pr = r.prueba ? cuandoPrueba(r.prueba).slice(7) : '';
+    const cuerpo = d.tipo === 'devolucion'
+      ? `${hola}<p>Ya recibimos los equipos. Gracias por elegirnos.</p>
+        <div class="res-mail-datos">${linea('Devolvieron', `${r.personas.filter((p) => p.equipo).length} equipos`)}${linea('Garantía', ds.length ? `Se cobraron ${C.plata(ds.reduce((s, x) => s + x.costo, 0))} por ${esc(ds.map((x) => x.que.toLowerCase()).join(', '))}` : 'Liberada: no se cobró nada')}</div>
+        <p>Te esperamos la próxima temporada.</p>`
+      : `${hola}<p>Tu reserva está confirmada. Te esperamos.</p>
+        <div class="res-mail-datos">${linea('Fechas', `${esc(r.desde)} al ${esc(r.hasta)} · ${r.dias} ${r.dias === 1 ? 'día' : 'días'}`)}${linea('Equipos', esc(equiposDe(r)))}
+          ${linea('Prueba', pr ? esc(pr[0].toUpperCase() + pr.slice(1)) : 'Retiran directo en el local')}${linea('Total', C.plata(C.montoReserva(r)))}${deber ? linea('Falta pagar', C.plata(deber)) : linea('Pagado', 'Todo')}
+          ${linea('Garantía', `${C.plata(C.garantiaReserva(r))}, retenidos en la tarjeta al retirar`)}</div>
+        <p>Antes de venir, firmá el contrato desde el celular: así no hacés fila.</p>`;
+    C.modal(`<h3>${AVISOS[d.tipo]}</h3><p class="modal-sub">Por ${esc(d.por)} a ${esc(destino(g, d.por))} · ${d.hora ? `hoy a las ${esc(d.hora)}` : 'al reservar'}</p>
+      <div class="res-mail"><div class="res-mail-de">${C.iso(18, '#0F1B3A', C.ROJO, [3])}<b>${esc(C.marcaRental())}</b></div>${cuerpo}</div>
+      <div class="acciones"><button type="button" class="btn fan" data-cerrar>Cerrar</button></div>`);
   };
 
   // ---------- Próximos días ----------
@@ -291,11 +536,8 @@
     const dias = D.agenda.map((a, i) => `<div class="res-dia"><div class="barra-fila"><span>${esc(a.dia)}${i === 0 ? ' · hoy' : i === 1 ? ' · mañana' : ''}</span>${C.barra(a.personas, max, i === 0 ? 'info' : '')}<b>${a.personas}</b></div>
       <div class="res-ret"><span class="muted">Retiran</span>${D.gamas.map((g) => `<span class="res-g">${C.marca(g.id, false)}<b class="num">${a.retiran[g.id]}</b></span>`).join('')}</div>
       ${a.evento ? `<div class="res-ret muted">${esc(a.evento)}</div>` : ''}</div>`).join('');
-    const q = norm(S.ui.buscaRes || '');
-    const rs = S.reservas.filter((r) => r.estado === 'manana').filter((r) => {
-      const g = C.grupo(r.grupo);
-      return !q || norm([g ? g.nombre : '', g ? g.contacto : '', ...r.personas.map((p) => p.nombre)].join(' ')).includes(q);
-    }).sort((a, b) => web(b) - web(a) || aIso(a.desde).localeCompare(aIso(b.desde))); // las que entran por la web, arriba
+    // las que entran por la web, arriba
+    const rs = S.reservas.filter((r) => r.estado === 'manana').sort((a, b) => web(b) - web(a) || aIso(a.desde).localeCompare(aIso(b.desde)));
     const filas = rs.map((r) => {
       const g = C.grupo(r.grupo) || { nombre: 'Grupo', origen: '', id: '' };
       return C.fila({
@@ -303,17 +545,18 @@
         meta: [nPers(r.personas.length), `${r.desde} al ${r.hasta}`, g.origen, C.puede('reservar') ? C.plata(C.montoReserva(r)) : ''].filter(Boolean).map(esc).join(' · '),
         lado: g.canal === 'Web (fotos)' && !r.prueba ? C.estado('Nueva · desde la web', 'ok') : r.prueba ? C.estado(cuandoPrueba(r.prueba), r.prueba.dia === HOY ? 'aviso' : 'info')
           : r.desde === '19/07' ? C.estado('Retira mañana', 'info') : C.estado(`Retira el ${r.desde}`),
-        acc: C.btn('Ver', { accion: 'res-ver', tipo: 'sec', chico: true, data: { id: g.id } })
+        acc: C.btn('Ver', { href: `#/reservas/${r.id}`, tipo: 'sec', chico: true })
       });
     });
     return C.panel({ titulo: 'Gente por día', sub: 'personas con equipo', cuerpo: dias })
-      + C.panel({
-        titulo: 'Reservas de mañana en adelante', sinPad: true,
-        acciones: `<input class="busca-chica" id="res-busca" data-busca="buscaRes" type="search" placeholder="Buscar grupo o persona" aria-label="Buscar reserva" value="${esc(S.ui.buscaRes || '')}" autocomplete="off">`,
-        cuerpo: filas.length ? `<div class="lista">${cortar(filas, 'resTodasProx', !!q)}</div>` : C.vacio('No hay reservas con eso.')
-      });
+      + C.panel({ titulo: 'Reservas de mañana en adelante', sinPad: true, cuerpo: filas.length ? `<div class="lista">${cortar(filas, 'resTodasProx')}</div>` : C.vacio('No hay reservas para los próximos días.') });
   }
-  C.acciones['res-ver'] = (d) => { S.ui.grupoAbierto = d.id; C.guardar(); ir('#/reservas/hoy'); };
+  // Ver la reserva de un grupo (desde Inicio, el audio o el buscador de arriba): la que sigue abierta
+  C.acciones['res-ver'] = (d) => {
+    const rs = C.reservasDe(d.id), r = rs.find((x) => x.estado !== 'devuelta') || rs[0];
+    if (r) { ir('#/reservas/' + r.id); return; }
+    S.ui.grupoAbierto = d.id; C.guardar(); ir('#/reservas/hoy');
+  };
 
   // ---------- Lista de espera ----------
   function vistaEspera() {
@@ -386,7 +629,7 @@
     C.guardar(); C.render(); C.aviso('Listo, el audio volvió a estar sin confirmar');
   };
 
-  // ---------- Nueva reserva: primero qué se llevan y cuántos, después quiénes y cuándo ----------
+  // ---------- Nueva reserva: todo en una pantalla, con el total al costado mientras se carga ----------
   // Cada esquí o snowboard es un lugar («Persona 1», «Persona 2»…): el nombre y los talles se completan en la prueba.
   // La reserva aparta cantidades por gama; el número de equipo se asigna en la prueba, desde el stock.
   const TABLAS = () => TIPOS.flatMap((tipo) => D.gamas.map((g) => ({
@@ -397,95 +640,142 @@
     ['mismo|08:00', 'El mismo día, a las 8'], ['mismo|08:30', 'El mismo día, a las 8:30'], ['no|', 'Sin prueba: retiran directo']];
   const libresDe = (t) => S.equipos.filter((e) => e.gama === t.gama && e.tipo === t.tipo && e.estado === 'disponible').length;
   const nombreCant = (x, n) => `${n} ${(n === 1 ? x.nombre : x.pl || x.nombre).toLowerCase()}`;
-  let B = null; // borrador de la reserva nueva (vive mientras está abierta la ventana)
-  const elegidos = () => [...TABLAS(), ...D.extras].filter((x) => B.cant[x.id]);
-  const nTablas = () => TABLAS().reduce((s, t) => s + (B.cant[t.id] || 0), 0);
-  const totalB = (dias) => elegidos().reduce((s, x) => s + x.precio * B.cant[x.id] * (x.por === 'día' ? dias : 1), 0);
-  const resumenB = () => elegidos().map((x) => nombreCant(x, B.cant[x.id])).join(' · ');
+  // Borrador de la reserva nueva: se guarda en el navegador, así no se pierde si se sale de la pantalla
+  const nueva = () => S.ui.nueva || (S.ui.nueva = { cant: {}, datos: {} });
+  const elegidos = () => [...TABLAS(), ...D.extras].filter((x) => nueva().cant[x.id]);
+  const nTablas = () => TABLAS().reduce((s, t) => s + (nueva().cant[t.id] || 0), 0);
+  const diasN = () => { const v = nueva().datos; return errorFechas(v.desde || '', v.hasta || '') ? 0 : dif(v.desde, v.hasta) + 1; };
+  const faltantes = () => {
+    const v = nueva().datos, f = [];
+    if (String(v.grupo || '').trim().length < 2 || String(v.contacto || '').trim().length < 2) f.push('el cliente');
+    if (!diasN()) f.push('las fechas');
+    if (!nTablas()) f.push('los equipos');
+    return f;
+  };
+  const contador = (id, n, nombre) => `<span class="res-ex-cant"><button type="button" class="btn sec chico" data-accion="rn-menos" data-id="${id}" aria-label="Uno menos: ${esc(nombre)}"${n ? '' : ' disabled'}>−</button><b class="num">${n}</b><button type="button" class="btn sec chico" data-accion="rn-mas" data-id="${id}" aria-label="Uno más: ${esc(nombre)}">+</button></span>`;
 
-  function tarjeta(a, esTabla) {
-    const n = B.cant[a.id] || 0;
-    const pie = n
-      ? `<span class="res-ex-cant">${C.btn('−', { accion: 'rn-menos', tipo: 'sec', chico: true, data: { id: a.id } })}<b class="num">${n}</b>${C.btn('+', { accion: 'rn-mas', tipo: 'sec', chico: true, data: { id: a.id } })}</span>`
-      : C.btn(`Agregar ×${B.son}`, { accion: 'rn-agregar', tipo: 'sec', chico: true, data: { id: a.id } });
-    return `<div class="res-art${n ? ' on' : ''}"><span class="res-art-ic">${C.icono(a.ic, 22)}</span>
-      <div class="res-art-txt"><b>${esTabla ? C.marca(a.gama, false) : ''}${esc(a.nombre)}</b><span>${C.plata(a.precio)} ${unidad(a)}${esTabla ? ` · ${libresDe(a)} libres hoy` : ''}</span></div>${pie}</div>`;
+  // Clientes que ya vinieron: grupos que reservaron y clientes de otras temporadas
+  function sugerencias() {
+    const q = norm((S.ui.rnBusca || '').trim()); if (q.length < 2) return [];
+    const tel = (t) => `${t || ''} ${String(t || '').replace(/\D/g, '')}`;
+    const gs = S.grupos.filter((g) => norm(`${g.nombre} ${g.contacto} ${tel(g.tel)} ${g.email || ''}`).includes(q))
+      .map((g) => ({ k: 'g', id: g.id, nombre: g.nombre, meta: [g.contacto !== g.nombre ? g.contacto : '', g.tel, g.email].filter(Boolean).join(' · ') }));
+    const ya = new Set(S.grupos.flatMap((g) => [norm(g.nombre), norm(g.contacto)]));
+    const cs = D.clientes.filter((c) => norm(c.nombre).includes(q) && !ya.has(norm(c.nombre)))
+      .map((c) => ({ k: 'c', id: c.nombre, nombre: c.nombre, meta: `${c.ciudad} · vino ${c.visitas} ${c.visitas === 1 ? 'vez' : 'veces'}` }));
+    return [...gs, ...cs].slice(0, 6);
   }
-
-  // foco: [accion, id] del botón a enfocar después de redibujar (el modal se redibuja con cada toque)
-  function modalNueva(foco) {
-    if (!B) return;
-    const capa = document.querySelector('#capa .modal'), scroll = capa ? capa.scrollTop : 0;
-    if (B.paso === 2) modalDatos(); else modalArticulos();
-    const m = document.querySelector('#capa .modal'); if (m) m.scrollTop = scroll;
-    const b = foco && (document.querySelector(`#capa [data-accion="${foco[0]}"][data-id="${foco[1]}"]`) || document.querySelector(`#capa [data-accion="rn-agregar"][data-id="${foco[1]}"]`));
-    if (b) b.focus({ preventScroll: true });
+  function detalleHtml() {
+    const B = nueva(), v = B.datos, dias = diasN();
+    const lineas = elegidos().map((x) => { const n = B.cant[x.id];
+      return `<div class="res-linea"><span>${esc(nombreCant(x, n))}<small>${C.plata(x.precio)} ${unidad(x)}</small></span><b class="num">${C.plata(x.precio * n * (x.por === 'día' ? dias || 1 : 1))}</b></div>`; }).join('');
+    const gar = TABLAS().reduce((s, t) => s + (B.cant[t.id] || 0) * C.gama(t.gama).garantia, 0);
+    return `<h2>Resumen</h2><div class="res-res-cli">${String(v.grupo || '').trim() ? `<b>${esc(v.grupo)}</b>` : '<span>Sin cliente todavía</span>'}
+        <span>${dias ? `${esc(deIso(v.desde))} al ${esc(deIso(v.hasta))} · ${dias} ${dias === 1 ? 'día' : 'días'}` : 'Sin fechas todavía'}</span></div>
+      ${lineas ? `<div class="res-res-lineas">${lineas}</div>` : '<p class="res-res-vacio">Sumá los equipos con el +.</p>'}
+      ${gar ? `<p class="res-res-gar">Garantía: ${C.plata(gar)} retenidos en la tarjeta al retirar, sin cobrarlos.</p>` : ''}`;
   }
-  function modalArticulos() {
+  function totalHtml() {
+    const B = nueva(), dias = diasN(), f = faltantes(), c = canal({ email: String(B.datos.email || '').trim(), tel: String(B.datos.tel || '').trim() });
     const porDia = elegidos().filter((x) => x.por === 'día').reduce((s, x) => s + x.precio * B.cant[x.id], 0);
     const unaVez = elegidos().filter((x) => x.por !== 'día').reduce((s, x) => s + x.precio * B.cant[x.id], 0);
-    const nT = nTablas(), nO = elegidos().filter((x) => !x.gama).reduce((s, x) => s + B.cant[x.id], 0);
-    C.modal(`<h3>Nueva reserva</h3><p class="modal-sub">Elegí qué se llevan y cuántos. Los nombres y los talles se completan en la prueba.</p>
-      <div class="res-son"><span>Cuántos son</span><span class="res-ex-cant">${C.btn('−', { accion: 'rn-son', tipo: 'sec', chico: true, data: { id: 'menos' } })}<b class="num">${B.son}</b>${C.btn('+', { accion: 'rn-son', tipo: 'sec', chico: true, data: { id: 'mas' } })}</span>
-        <span class="muted">«Agregar» suma ${B.son} de una vez</span></div>
-      <h4 class="res-h">Esquís y snowboards</h4><div class="res-arts">${TABLAS().map((t) => tarjeta(t, true)).join('')}</div>
-      <h4 class="res-h">Lo que se suma</h4><div class="res-arts">${D.extras.map((x) => tarjeta(x, false)).join('')}</div>
-      <div class="res-ex-total res-pie"><span>Por día</span><b class="num">${C.plata(porDia)}</b>
-        <span class="muted">${nT ? `${nT} ${nT === 1 ? 'equipo' : 'equipos'}` : 'Ningún equipo todavía'}${nO ? ` · ${nO} ${nO === 1 ? 'cosa más' : 'cosas más'}` : ''}${unaVez ? ` · más ${C.plata(unaVez)} una sola vez` : ''}</span></div>
-      <div class="campo"><span class="error" id="rn-err" role="alert"></span></div>
-      <div class="acciones">${C.btn('Siguiente', { accion: 'rn-sig' })}<button type="button" class="btn fan" data-cerrar>Cancelar</button></div>`);
+    return `<span>${dias ? 'Total estimado' : 'Por día'}</span><b class="num">${C.plata(dias ? porDia * dias + unaVez : porDia)}</b>
+      ${!dias && unaVez ? `<small>más ${C.plata(unaVez)} una sola vez</small>` : ''}
+      <small class="${f.length ? 'res-falta' : 'res-listo'}">${f.length ? `Falta elegir ${yJunta(f)}` : c ? `Le llega la confirmación por ${c}` : 'Lista para crear'}</small>`;
   }
-  function modalDatos() {
-    const v = B.datos, desde = v.desde || '2026-07-19', hasta = v.hasta || '2026-07-22';
-    C.modal(`<h3>Nueva reserva</h3><p class="modal-sub">${esc(resumenB())}</p>
-      <form id="res-form-nueva" class="form" novalidate>
-        ${campo('Grupo', (id) => `<input id="${id}" name="grupo" maxlength="40" placeholder="Ej: Familia Pérez" value="${esc(v.grupo || '')}" autocomplete="off">`)}
-        ${campo('Contacto', (id) => `<input id="${id}" name="contacto" maxlength="40" placeholder="Nombre y apellido" value="${esc(v.contacto || '')}" autocomplete="off">`)}
-        ${campo('Teléfono', (id) => `<input id="${id}" name="tel" maxlength="25" inputmode="tel" placeholder="+54 9 11 5555 0100" value="${esc(v.tel || '')}" autocomplete="off">`)}
-        ${campo('Origen', (id) => `<select id="${id}" name="origen">${opts(ORIGENES, v.origen || 'Buenos Aires')}</select>`)}
-        ${campo('Desde', (id) => `<input id="${id}" name="desde" type="date" min="${MIN_ISO}" max="${MAX_ISO}" value="${esc(desde)}" data-cambio="rn-fechas">`)}
-        ${campo('Hasta', (id) => `<input id="${id}" name="hasta" type="date" min="${MIN_ISO}" max="${MAX_ISO}" value="${esc(hasta)}" data-cambio="rn-fechas">`)}
-        ${campo('Prueba de equipos', (id) => `<select id="${id}" name="prueba">${PRUEBAS.map(([k, l]) => `<option value="${k}" ${k === (v.prueba || 'antes|18:00') ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>`, 'ancho')}
-        <div class="res-ex-total res-pie" id="rn-total">${totalHtml(desde, hasta)}</div>
-        <div class="campo ancho"><span class="error" id="res-err" role="alert"></span></div>
-        <div class="acciones">${C.btn('Guardar reserva', { submit: true })}${C.btn('Volver', { accion: 'rn-volver', tipo: 'sec' })}</div></form>`);
+  function vistaNueva() {
+    const volver = `<a class="res-volver" href="#/reservas/hoy">${C.icono('flecha', 14)}Reservas</a>`;
+    if (!C.puede('reservar')) return volver + C.nota('Tu puesto no puede crear reservas: las crea Administración.');
+    const B = nueva(), v = B.datos, sug = sugerencias(), nt = nTablas(), q = (S.ui.rnBusca || '').trim();
+    const inp = (name, extra) => (id) => `<input id="${id}" name="${name}" form="res-form-nueva" value="${esc(v[name] || '')}" autocomplete="off" ${extra}>`;
+    const cliente = C.panel({
+      titulo: 'Cliente',
+      cuerpo: `<div class="res-buscador chico">${C.icono('buscar', 16)}<input id="rn-busca" type="search" data-busca="rnBusca" value="${esc(S.ui.rnBusca || '')}" placeholder="Si ya vino, buscalo: nombre, teléfono o mail" aria-label="Buscar un cliente que ya vino" autocomplete="off"></div>
+        ${sug.length ? `<div class="res-sug">${sug.map((x) => `<button type="button" data-accion="rn-cliente" data-k="${x.k}" data-id="${esc(x.id)}">${C.avatar(x.nombre, 28)}<span><b>${esc(x.nombre)}</b><small>${esc(x.meta)}</small></span><span class="res-sug-usar">Usar</span></button>`).join('')}</div>`
+          : q.length > 1 ? '<p class="res-sug-no">No vino antes: cargá sus datos acá abajo.</p>' : ''}
+        <div class="form">
+          ${campo('Grupo', inp('grupo', 'maxlength="40" placeholder="Ej: Familia Pérez"'))}
+          ${campo('Contacto', inp('contacto', 'maxlength="40" placeholder="Nombre y apellido"'))}
+          ${campo('Teléfono', inp('tel', 'maxlength="25" inputmode="tel" placeholder="+54 9 11 5555 0100"'))}
+          ${campo('Mail', inp('email', 'type="email" maxlength="60" placeholder="Para mandarle la confirmación"'))}
+          ${campo('De dónde vienen', (id) => `<select id="${id}" name="origen" form="res-form-nueva">${opts(ORIGENES, v.origen || 'Buenos Aires')}</select>`)}
+        </div>`
+    });
+    const fechas = C.panel({
+      titulo: 'Fechas',
+      cuerpo: `<div class="form">${campo('Desde', inp('desde', `type="date" min="${MIN_ISO}" max="${MAX_ISO}"`))}${campo('Hasta', inp('hasta', `type="date" min="${MIN_ISO}" max="${MAX_ISO}"`))}
+        ${campo('Prueba de equipos', (id) => `<select id="${id}" name="prueba" form="res-form-nueva">${PRUEBAS.map(([k, l]) => `<option value="${k}"${k === (v.prueba || 'antes|18:00') ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select>`, 'ancho')}</div>`
+    });
+    const gamas = D.gamas.map((g) => {
+      const ts = TABLAS().filter((t) => t.gama === g.id), n = ts.reduce((s, t) => s + (B.cant[t.id] || 0), 0);
+      const filas = ts.map((t) => { const k = B.cant[t.id] || 0;
+        return `<div class="res-g-fila${k ? ' on' : ''}"><span class="res-g-tipo">${C.icono(t.ic, 18)}<span>${esc(t.tipo)}<small>${libresDe(t)} libres hoy</small></span></span>${contador(t.id, k, t.nombre)}</div>`; }).join('');
+      return `<div class="res-gama${n ? ' on' : ''}"><div class="res-gama-foto"><img src="assets/gamas/${g.foto}-esquis.jpg" alt="Equipo de ${esc(g.nombre.toLowerCase())}" loading="lazy"></div>
+        <div class="res-gama-cab">${C.marca(g.id)}<span class="num">${C.plata(g.tarifa)} por día</span></div><p class="res-gama-lema">${esc(g.lema)}</p>${filas}</div>`;
+    }).join('');
+    const extras = D.extras.map((x) => { const n = B.cant[x.id] || 0;
+      return `<div class="res-art${n ? ' on' : ''}"><span class="res-art-ic">${C.icono(x.ic, 22)}</span><div class="res-art-txt"><b>${esc(x.nombre)}</b><span>${C.plata(x.precio)} ${unidad(x)}</span></div>
+        <div class="res-art-pie">${contador(x.id, n, x.nombre)}${nt > 1 && n !== nt ? `<button type="button" class="res-todos" data-accion="rn-todos" data-id="${x.id}">Para los ${nt}</button>` : ''}</div></div>`; }).join('');
+    const equipos = C.panel({
+      titulo: 'Equipos',
+      cuerpo: `<p class="res-ayuda-p">Cada esquí o snowboard es una persona: los nombres y los talles se completan en la prueba.</p>
+        <div class="res-gamas">${gamas}</div><h4 class="res-h">Lo que se suma</h4><div class="res-arts">${extras}</div>`
+    });
+    const resumen = `<aside class="res-resumen" aria-label="Resumen de la reserva"><div class="res-res-det" id="rn-det">${detalleHtml()}</div>
+      <div class="res-res-pie"><div class="res-res-total" id="rn-total">${totalHtml()}</div>
+        <button type="submit" form="res-form-nueva" class="btn res-crear" id="rn-crear"${faltantes().length ? ' disabled' : ''}>Crear reserva</button></div>
+      <span class="error" id="rn-err" role="alert"></span></aside>`;
+    return `${volver}<div class="res-nueva-cab"><div><h2>Nueva reserva</h2><p>El total se arma mientras cargás. Al crearla, al cliente le llega la confirmación.</p></div>${C.btn('Descartar', { accion: 'rn-descartar', tipo: 'fan' })}</div>
+      <form id="res-form-nueva" novalidate></form>
+      <div class="res-nueva"><div class="res-nueva-main">${cliente}${fechas}${equipos}</div>${resumen}</div>`;
   }
-  function totalHtml(desde, hasta) {
-    const dias = errorFechas(desde, hasta) ? 0 : dif(desde, hasta) + 1;
-    return dias ? `<span>Total de la reserva</span><b class="num">${C.plata(totalB(dias))}</b><span class="muted">${dias} ${dias === 1 ? 'día' : 'días'} · ${nTablas()} ${nTablas() === 1 ? 'equipo' : 'equipos'}</span>`
-      : '<span>Total de la reserva</span><b class="num">—</b><span class="muted">Elegí las fechas para ver el total</span>';
-  }
-  C.cambios['rn-fechas'] = () => {
-    const f = document.querySelector('#res-form-nueva'), t = document.querySelector('#rn-total');
-    if (f && t && B) t.innerHTML = totalHtml(f.elements.desde.value, f.elements.hasta.value);
-  };
+  // Lo que se escribe se guarda en el borrador y el resumen se actualiza sin redibujar (no se pierde el foco)
+  document.addEventListener('input', (e) => {
+    const t = e.target;
+    if (!t.name || !t.form || t.form.id !== 'res-form-nueva') return;
+    nueva().datos[t.name] = t.value; C.guardar();
+    const det = document.getElementById('rn-det'), tot = document.getElementById('rn-total'), b = document.getElementById('rn-crear');
+    if (det) det.innerHTML = detalleHtml();
+    if (tot) tot.innerHTML = totalHtml();
+    if (b) b.disabled = faltantes().length > 0;
+  });
 
-  // pre: id de un artículo que ya viene cargado (por ejemplo, desde Stock)
+  // pre: id de un equipo que ya viene cargado (por ejemplo, desde Stock)
   C.acciones['res-nueva'] = (d) => {
     if (!C.puede('reservar')) { C.aviso('Tu puesto no puede crear reservas'); return; }
-    B = { paso: 1, son: 2, cant: {}, datos: {} };
-    if (d && d.pre && TABLAS().some((t) => t.id === d.pre)) B.cant[d.pre] = 1;
-    modalNueva();
+    if (!S.ui.nueva || (d && d.pre)) S.ui.nueva = { cant: {}, datos: {} };
+    if (d && d.pre && TABLAS().some((t) => t.id === d.pre)) S.ui.nueva.cant[d.pre] = 1;
+    S.ui.rnBusca = ''; C.guardar(); ir('#/reservas/nueva');
   };
-  const conB = (fn) => (d) => { if (B && C.puede('reservar')) fn(d); };
-  C.acciones['rn-son'] = conB((d) => { B.son = Math.min(TOPE, Math.max(1, B.son + (d.id === 'mas' ? 1 : -1))); modalNueva(['rn-son', d.id]); });
+  C.acciones['rn-descartar'] = () => { S.ui.nueva = null; S.ui.rnBusca = ''; C.guardar(); ir('#/reservas/hoy'); C.aviso('Reserva descartada'); };
   const poner = (id, n) => {
-    const esTabla = TABLAS().some((t) => t.id === id), antes = B.cant[id] || 0;
+    const B = nueva(), esTabla = TABLAS().some((t) => t.id === id), antes = B.cant[id] || 0;
+    if (!esTabla && !D.extras.some((x) => x.id === id)) return false;
     if (esTabla && nTablas() - antes + n > TOPE) { C.aviso(`Hasta ${TOPE} equipos por reserva`); return false; }
     if (n > 0) B.cant[id] = Math.min(TOPE, n); else delete B.cant[id];
     return true;
   };
-  C.acciones['rn-agregar'] = conB((d) => { if (poner(d.id, B.son)) modalNueva(['rn-mas', d.id]); });
-  C.acciones['rn-mas'] = conB((d) => { if (poner(d.id, (B.cant[d.id] || 0) + 1)) modalNueva(['rn-mas', d.id]); });
-  C.acciones['rn-menos'] = conB((d) => { poner(d.id, (B.cant[d.id] || 0) - 1); modalNueva(['rn-menos', d.id]); });
-  C.acciones['rn-sig'] = conB(() => {
-    if (!nTablas()) { const el = document.querySelector('#rn-err'); if (el) el.textContent = 'Sumá al menos un esquí o un snowboard: cada uno es una persona.'; return; }
-    B.paso = 2; modalNueva();
-  });
-  C.acciones['rn-volver'] = conB(() => {
-    const f = document.querySelector('#res-form-nueva'); if (f) B.datos = Object.fromEntries(new FormData(f));
-    B.paso = 1; modalNueva();
-  });
+  // Redibuja y vuelve a enfocar el botón que se tocó (si se deshabilitó, el «+» de al lado)
+  const tocar = (id, n, accion) => {
+    if (!C.puede('reservar') || !poner(id, n)) return;
+    C.guardar(); C.render();
+    const b = document.querySelector(`#vista [data-accion="${accion}"][data-id="${id}"]:not([disabled])`) || document.querySelector(`#vista [data-accion="rn-mas"][data-id="${id}"]`);
+    if (b) b.focus({ preventScroll: true });
+  };
+  C.acciones['rn-mas'] = (d) => tocar(d.id, (nueva().cant[d.id] || 0) + 1, 'rn-mas');
+  C.acciones['rn-menos'] = (d) => tocar(d.id, (nueva().cant[d.id] || 0) - 1, 'rn-menos');
+  C.acciones['rn-todos'] = (d) => tocar(d.id, nTablas(), 'rn-mas');
+  C.acciones['rn-cliente'] = (d) => {
+    const v = nueva().datos;
+    if (d.k === 'g') {
+      const g = C.grupo(d.id); if (!g) return;
+      Object.assign(v, { grupo: g.nombre, contacto: g.contacto || g.nombre, tel: g.tel || '', email: g.email || '', origen: ORIGENES.includes(g.origen) ? g.origen : 'Otros', ciudad: g.ciudad || '' });
+    } else {
+      const c = D.clientes.find((x) => x.nombre === d.id); if (!c) return;
+      Object.assign(v, { grupo: c.nombre, contacto: c.nombre, tel: '', email: '', origen: ORIGENES.includes(c.origen) ? c.origen : 'Otros', ciudad: c.ciudad || '' });
+    }
+    S.ui.rnBusca = ''; C.guardar(); C.render(); C.aviso(`Datos de ${v.contacto} cargados`);
+  };
 
   // Arma el grupo y una reserva por cada tramo de fechas distinto
   function crearReservas(datosGrupo, personas) {
@@ -503,15 +793,16 @@
   C.crearReservas = crearReservas; // también la usa «Reservar»
 
   C.formularios['res-form-nueva'] = (fd) => {
-    const el = document.querySelector('#res-err'), fallo = (t) => { if (el) el.textContent = t; };
+    const el = document.querySelector('#rn-err'), fallo = (t) => { if (el) el.textContent = t; C.aviso(t); };
     if (!C.puede('reservar')) return fallo('Tu puesto no puede crear reservas');
     const t = (k) => String(fd.get(k) || '').trim().replace(/\s+/g, ' ');
-    const nombre = t('grupo'), contacto = t('contacto'), tel = t('tel'), origen = t('origen');
+    const nombre = t('grupo'), contacto = t('contacto'), tel = t('tel'), email = t('email').toLowerCase(), origen = t('origen');
     if (nombre.length < 2 || nombre.length > 40) return fallo('Poné el nombre del grupo (entre 2 y 40 letras)');
     if (contacto.length < 2 || contacto.length > 40) return fallo('Poné quién contacta (entre 2 y 40 letras)');
     if (tel.length > 25 || !/^[0-9+()\-\s]*$/.test(tel)) return fallo('El teléfono solo puede tener números, espacios, + y guiones');
+    if (email && (email.length > 60 || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email))) return fallo('Revisá el mail: tiene que ser como nombre@dominio.com');
     if (!ORIGENES.includes(origen)) return fallo('Elegí de dónde vienen');
-    if (!B || !nTablas()) return fallo('Volvé y sumá al menos un esquí o un snowboard');
+    if (!nTablas()) return fallo('Sumá al menos un esquí o un snowboard: cada uno es una persona');
     const desde = t('desde'), hasta = t('hasta'), ef = errorFechas(desde, hasta);
     if (ef) return fallo(ef[0].toUpperCase() + ef.slice(1));
     const pr = String(fd.get('prueba') || '');
@@ -519,16 +810,15 @@
     const [cuando, hora] = pr.split('|');
     if (cuando === 'antes' && desde === MIN_ISO) return fallo('Retiran hoy: la prueba tiene que ser hoy a la mañana, o sin prueba');
     // Un lugar por cada esquí o snowboard, numerados; el nombre real se pone en la prueba
-    const personas = [];
+    const B = nueva(), personas = [];
     TABLAS().forEach((a) => { for (let i = 0; i < (B.cant[a.id] || 0); i++) personas.push({ nombre: `Persona ${personas.length + 1}`, tipo: a.tipo, gama: a.gama, nivel: '', desde, hasta }); });
-    const { g, rs } = crearReservas({ nombre, contacto, tel, origen, ciudad: origen, canal: 'Mostrador' }, personas), r = rs[0];
+    const { g, rs } = crearReservas({ nombre, contacto, tel, email, origen, ciudad: B.datos.ciudad || origen, canal: 'Mostrador' }, personas), r = rs[0];
     r.personas.forEach((p) => { p.porCompletar = true; });
     r.extras = D.extras.filter((x) => B.cant[x.id]).map((x) => Object.assign({}, x, { cant: B.cant[x.id] }));
     r.prueba = cuando === 'no' ? null : { dia: cuando === 'antes' ? deIso(new Date(Date.parse(desde) - 864e5).toISOString().slice(0, 10)) : deIso(desde), hora };
-    B = null;
-    const hoy = r.estado === 'retira_hoy' || (r.prueba && r.prueba.dia === HOY);
-    S.ui.buscaRes = ''; S.ui.grupoAbierto = hoy ? g.id : S.ui.grupoAbierto; C.guardar(); C.cerrarModal();
-    C.aviso(`Listo: reserva de ${g.nombre}, ${nPers(r.personas.length)}${r.prueba ? ` · ${cuandoPrueba(r.prueba).toLowerCase()}` : ''}`);
-    ir(hoy ? '#/reservas/hoy' : '#/reservas/proximos');
+    r.creada = C.ahora(); S.ui.nueva = null; S.ui.rnBusca = '';
+    const por = canal(g); C.guardar();
+    C.aviso(`Reserva creada: ${g.nombre}, ${nPers(r.personas.length)}${por ? ` · confirmación enviada por ${por}` : ''}`);
+    ir('#/reservas/' + r.id);
   };
 })(window.CUADRA);

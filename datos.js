@@ -43,14 +43,14 @@
 
     // Grupos: un grupo puede tener varias reservas (los que van los mismos días quedan juntos)
     grupos: [
-      { id: 'gr1', nombre: 'Familia Souza', contacto: 'Rafael Souza', tel: '+55 11 9 8123 4567', origen: 'Brasil', ciudad: 'São Paulo', canal: 'Web' },
-      { id: 'gr2', nombre: 'Amigos de Córdoba', contacto: 'Martín Ledesma', tel: '+54 9 351 555 0142', origen: 'Zona centro', ciudad: 'Córdoba', canal: 'WhatsApp (audio)' },
-      { id: 'gr3', nombre: 'Pareja Fuentes', contacto: 'Ignacio Fuentes', tel: '+56 9 5555 0188', origen: 'Chile', ciudad: 'Santiago', canal: 'Web' },
-      { id: 'gr4', nombre: 'Familia Gómez', contacto: 'Carolina Gómez', tel: '+54 9 11 5555 0193', origen: 'Buenos Aires', ciudad: 'CABA', canal: 'Mostrador' },
-      { id: 'gr5', nombre: 'Amigos de Rosario', contacto: 'Federico Sosa', tel: '+54 9 341 555 0107', origen: 'Zona centro', ciudad: 'Rosario', canal: 'Web' },
-      { id: 'gr6', nombre: 'Ana Torres', contacto: 'Ana Torres', tel: '+57 300 555 0161', origen: 'Colombia', ciudad: 'Bogotá', canal: 'Instagram' },
+      { id: 'gr1', nombre: 'Familia Souza', contacto: 'Rafael Souza', tel: '+55 11 9 8123 4567', origen: 'Brasil', ciudad: 'São Paulo', email: 'rafael.souza@example.com', canal: 'Web' },
+      { id: 'gr2', nombre: 'Amigos de Córdoba', contacto: 'Martín Ledesma', tel: '+54 9 351 555 0142', origen: 'Zona centro', ciudad: 'Córdoba', email: 'martin.ledesma@example.com', canal: 'WhatsApp (audio)' },
+      { id: 'gr3', nombre: 'Pareja Fuentes', contacto: 'Ignacio Fuentes', tel: '+56 9 5555 0188', origen: 'Chile', ciudad: 'Santiago', email: 'ignacio.fuentes@example.com', canal: 'Web' },
+      { id: 'gr4', nombre: 'Familia Gómez', contacto: 'Carolina Gómez', tel: '+54 9 11 5555 0193', origen: 'Buenos Aires', ciudad: 'CABA', email: 'carolina.gomez@example.com', canal: 'Mostrador' },
+      { id: 'gr5', nombre: 'Amigos de Rosario', contacto: 'Federico Sosa', tel: '+54 9 341 555 0107', origen: 'Zona centro', ciudad: 'Rosario', email: 'federico.sosa@example.com', canal: 'Web' },
+      { id: 'gr6', nombre: 'Ana Torres', contacto: 'Ana Torres', tel: '+57 300 555 0161', origen: 'Colombia', ciudad: 'Bogotá', email: 'ana.torres@example.com', canal: 'Instagram' },
       { id: 'gr7', nombre: 'Familia Pereyra', contacto: 'Luis Pereyra', tel: '+54 9 261 555 0175', origen: 'Zona centro', ciudad: 'Mendoza', canal: 'Mostrador' },
-      { id: 'gr8', nombre: 'Grupo Bustamante', contacto: 'Pablo Bustamante', tel: '+54 9 351 555 0129', origen: 'Zona centro', ciudad: 'Córdoba', canal: 'WhatsApp' }
+      { id: 'gr8', nombre: 'Grupo Bustamante', contacto: 'Pablo Bustamante', tel: '+54 9 351 555 0129', origen: 'Zona centro', ciudad: 'Córdoba', email: 'pablo.bustamante@example.com', canal: 'WhatsApp' }
     ],
     // estado: 'en_curso' | 'retira_hoy' | 'devuelve_hoy' | 'manana'. Persona: [nombre, tipo, gama, nivel, altura, peso, calzado, equipo (número o null), pago]
     reservas: [

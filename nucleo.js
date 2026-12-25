@@ -5,7 +5,7 @@
 // Las piezas visuales (C.fila, C.panel, C.kpis, C.placa…) están abajo: usarlas siempre, no armar HTML suelto.
 (function () {
   const D = window.DATOS;
-  const CLAVE = 'cuadra-rentals-demo-v3';
+  const CLAVE = 'cuadra-rentals-demo-v4';
   const C = window.CUADRA = { D, V: {}, cab: {}, acciones: {}, formularios: {}, cambios: {}, CLAVE };
   const $ = C.$ = (s, el = document) => el.querySelector(s);
   const esc = C.esc = (t) => String(t == null ? '' : t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -49,6 +49,8 @@
     escanear: '<path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><path d="M7 12h10"/>',
     flecha: '<path d="m9 6 6 6-6 6"/>',
     check: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
+    mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3.5 6.5 8.5 6.5 8.5-6.5"/>',
+    chat: '<path d="M4 5h16v11H9l-5 4V5Z"/>',
     alerta: '<path d="M12 3.5 2.5 20h19L12 3.5Z"/><path d="M12 10v4.5M12 17.5v.01"/>',
     info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8v.01"/>',
     mas: '<path d="M12 5v14M5 12h14"/>',
@@ -285,7 +287,7 @@
     const n = (q.match(/^#?\s*(\d{3})$/) || [])[1];
     if (n) { C.fichaTabla(+n); return; }
     const t = norm(q);
-    const grupos = S.grupos.filter((g) => norm(`${g.nombre} ${g.contacto}`).includes(t) || C.reservasDe(g.id).some((r) => r.personas.some((p) => norm(p.nombre).includes(t))));
+    const grupos = S.grupos.filter((g) => norm(`${g.nombre} ${g.contacto} ${g.tel || ''} ${String(g.tel || '').replace(/\D/g, '')} ${g.email || ''}`).includes(t) || C.reservasDe(g.id).some((r) => r.personas.some((p) => norm(p.nombre).includes(t))));
     const clientes = C.visible('clientes') ? D.clientes.filter((c) => norm(c.nombre).includes(t)) : [];
     const tablas = S.equipos.filter((e) => norm(`${e.marca} ${e.modelo}`).includes(t)).slice(0, 5);
     const filas = [
@@ -296,7 +298,7 @@
     C.modal(`<h3>Resultados para «${esc(q)}»</h3><p class="modal-sub">${filas.length ? `${filas.length} encontrados` : 'No encontré nada con eso. Probá con el número del equipo, un grupo o un cliente.'}</p>
       <div class="lista" style="margin:0 -24px 12px">${filas.join('')}</div><div class="acciones"><button class="btn fan" data-cerrar>Cerrar</button></div>`);
   };
-  C.acciones['abrir-grupo'] = (d) => { S.ui.grupoAbierto = d.id; guardar(); cerrarModal(); if (location.hash === '#/reservas/hoy') render(); else location.hash = '#/reservas/hoy'; };
+  C.acciones['abrir-grupo'] = (d) => { cerrarModal(); C.acciones['res-ver'](d); }; // abre su reserva: pagos, garantía y avisos
   C.acciones['abrir-cliente'] = (d) => { S.ui.buscaCli = d.nombre; guardar(); cerrarModal(); if (location.hash === '#/clientes') render(); else location.hash = '#/clientes'; };
   C.acciones['abrir-tabla'] = (d) => C.fichaTabla(+d.n);
   C.acciones.escanear = () => {
